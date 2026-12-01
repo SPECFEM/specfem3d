@@ -43,6 +43,8 @@
   double precision :: tCPU,tstart
   double precision, external :: wtime
 
+  character(len=32) :: tstr
+
   ! checks if anything to do
   if (.not. IO_compute_task) return
 
@@ -51,6 +53,11 @@
 
   ! get MPI starting time
   tstart = wtime()
+  
+  ! determine number of digits for total time steps for file name formatting.
+  ! we use minimum 6 digits and actual number for more than 6 digits.
+  write(tstr,'(i0)')NSTEP
+  ndigt = max(6,len_trim(tstr))
 
   ! user output infos
   call prepare_timerun_user_output()
