@@ -184,6 +184,7 @@
   real(kind=CUSTOM_REAL),dimension(1):: dummy
   integer :: ier
   character(len=MAX_STRING_LEN) :: outputname
+  character(len=32) :: format_str
 
   ! selects routine for file i/o format
   if (HDF5_FOR_MOVIES) then
@@ -222,7 +223,9 @@
 
   ! file output
   if (myrank == 0) then
-    write(outputname,"('/moviedata',i6.6)") it
+    write(format_str,'("(a,i",i0,".",i0,")")') ndigt, ndigt
+    !write(outputname,"('/moviedata',i6.6)") it
+    write(outputname,format_str)'/moviedata',it
     open(unit=IOUT,file=trim(OUTPUT_FILES)//outputname,status='unknown',form='unformatted',iostat=ier)
     if (ier /= 0) stop 'error opening file moviedata'
     write(IOUT) store_val_x_all   ! x coordinate
@@ -679,6 +682,7 @@
   character(len=3) :: channel
   character(len=1) :: compx,compy,compz
   character(len=MAX_STRING_LEN) :: outputname
+  character(len=32) :: format_str
 
   ! selects routine for file i/o format
   if (HDF5_FOR_MOVIES) then
@@ -699,41 +703,49 @@
   call write_channel_name(3,channel)
   compz(1:1) = channel(3:3) ! Z
 
+  write(format_str,'("(a,i6.6,a,i",i0,".",i0,",a)")') ndigt, ndigt
+  
   ! saves wavefields to file
   if (SAVE_DISPLACEMENT) then
     ! displacement field
-    write(outputname,"('/proc',i6.6,'_displ_',a1,'_it',i6.6,'.bin')") myrank,compx,it
+    !write(outputname,"('/proc',i6.6,'_displ_',a1,'_it',i6.6,'.bin')") myrank,compx,it
+    write(outputname,format_str)'/proc',myrank,'_displ_'//compx//'_it',it,'.bin'
     open(unit=IOUT,file=trim(LOCAL_PATH)//trim(outputname),status='unknown',form='unformatted',iostat=ier)
     if (ier /= 0) stop 'error opening file movie output displ x'
     write(IOUT) wavefield_x
     close(IOUT)
 
-    write(outputname,"('/proc',i6.6,'_displ_',a1,'_it',i6.6,'.bin')") myrank,compy,it
+    !write(outputname,"('/proc',i6.6,'_displ_',a1,'_it',i6.6,'.bin')") myrank,compy,it
+    write(outputname,format_str)'/proc',myrank,'_displ_'//compy//'_it',it,'.bin'
     open(unit=IOUT,file=trim(LOCAL_PATH)//trim(outputname),status='unknown',form='unformatted',iostat=ier)
     if (ier /= 0) stop 'error opening file movie output displ y'
     write(IOUT) wavefield_y
     close(IOUT)
 
-    write(outputname,"('/proc',i6.6,'_displ_',a1,'_it',i6.6,'.bin')") myrank,compz,it
+    !write(outputname,"('/proc',i6.6,'_displ_',a1,'_it',i6.6,'.bin')") myrank,compz,it
+    write(outputname,format_str)'/proc',myrank,'_displ_'//compz//'_it',it,'.bin'
     open(unit=IOUT,file=trim(LOCAL_PATH)//trim(outputname),status='unknown',form='unformatted',iostat=ier)
     if (ier /= 0) stop 'error opening file movie output displ z'
     write(IOUT) wavefield_z
     close(IOUT)
   else
     ! velocity
-    write(outputname,"('/proc',i6.6,'_velocity_',a1,'_it',i6.6,'.bin')") myrank,compx,it
+    !write(outputname,"('/proc',i6.6,'_velocity_',a1,'_it',i6.6,'.bin')") myrank,compx,it
+    write(outputname,format_str)'/proc',myrank,'_velocity_'//compx//'_it',it,'.bin'
     open(unit=IOUT,file=trim(LOCAL_PATH)//trim(outputname),status='unknown',form='unformatted',iostat=ier)
     if (ier /= 0) stop 'error opening file movie output velocity x'
     write(IOUT) wavefield_x
     close(IOUT)
 
-    write(outputname,"('/proc',i6.6,'_velocity_',a1,'_it',i6.6,'.bin')") myrank,compy,it
+    !write(outputname,"('/proc',i6.6,'_velocity_',a1,'_it',i6.6,'.bin')") myrank,compy,it
+    write(outputname,format_str)'/proc',myrank,'_velocity_'//compy//'_it',it,'.bin'
     open(unit=IOUT,file=trim(LOCAL_PATH)//trim(outputname),status='unknown',form='unformatted',iostat=ier)
     if (ier /= 0) stop 'error opening file movie output velocity y'
     write(IOUT) wavefield_y
     close(IOUT)
 
-    write(outputname,"('/proc',i6.6,'_velocity_',a1,'_it',i6.6,'.bin')") myrank,compz,it
+    !write(outputname,"('/proc',i6.6,'_velocity_',a1,'_it',i6.6,'.bin')") myrank,compz,it
+    write(outputname,format_str)'/proc',myrank,'_velocity_'//compz//'_it',it,'.bin'
     open(unit=IOUT,file=trim(LOCAL_PATH)//trim(outputname),status='unknown',form='unformatted',iostat=ier)
     if (ier /= 0) stop 'error opening file movie output velocity z'
     write(IOUT) wavefield_z
@@ -744,33 +756,38 @@
   if (ELASTIC_SIMULATION .or. POROELASTIC_SIMULATION) then
     ! div and curl on elemental level
     ! writes our divergence
-    write(outputname,"('/proc',i6.6,'_div_it',i6.6,'.bin')") myrank,it
+    !write(outputname,"('/proc',i6.6,'_div_it',i6.6,'.bin')") myrank,it
+    write(outputname,format_str)'/proc',myrank,'_div_it',it,'.bin'
     open(unit=IOUT,file=trim(LOCAL_PATH)//trim(outputname),status='unknown',form='unformatted',iostat=ier)
     if (ier /= 0) stop 'error opening file div_it'
     write(IOUT) div
     close(IOUT)
 
     ! writes out curl
-    write(outputname,"('/proc',i6.6,'_curl_',a1,'_it',i6.6,'.bin')") myrank,compx,it
+    !write(outputname,"('/proc',i6.6,'_curl_',a1,'_it',i6.6,'.bin')") myrank,compx,it
+    write(outputname,format_str)'/proc',myrank,'_curl_'//compx//'_it',it,'.bin'
     open(unit=IOUT,file=trim(LOCAL_PATH)//trim(outputname),status='unknown',form='unformatted',iostat=ier)
     if (ier /= 0) stop 'error opening file curl_x_it '
     write(IOUT) curl_x
     close(IOUT)
 
-    write(outputname,"('/proc',i6.6,'_curl_',a1,'_it',i6.6,'.bin')") myrank,compy,it
+    !write(outputname,"('/proc',i6.6,'_curl_',a1,'_it',i6.6,'.bin')") myrank,compy,it
+    write(outputname,format_str)'/proc',myrank,'_curl_'//compy//'_it',it,'.bin'
     open(unit=IOUT,file=trim(LOCAL_PATH)//trim(outputname),status='unknown',form='unformatted',iostat=ier)
     if (ier /= 0) stop 'error opening file curl_y_it'
     write(IOUT) curl_y
     close(IOUT)
 
-    write(outputname,"('/proc',i6.6,'_curl_',a1,'_it',i6.6,'.bin')") myrank,compz,it
+    !write(outputname,"('/proc',i6.6,'_curl_',a1,'_it',i6.6,'.bin')") myrank,compz,it
+    write(outputname,format_str)'/proc',myrank,'_curl_'//compz//'_it',it,'.bin'
     open(unit=IOUT,file=trim(LOCAL_PATH)//trim(outputname),status='unknown',form='unformatted',iostat=ier)
     if (ier /= 0) stop 'error opening file curl_z_it'
     write(IOUT) curl_z
     close(IOUT)
 
     ! writes out div and curl on global points
-    write(outputname,"('/proc',i6.6,'_div_glob_it',i6.6,'.bin')") myrank,it
+    !write(outputname,"('/proc',i6.6,'_div_glob_it',i6.6,'.bin')") myrank,it
+    write(outputname,format_str)'/proc',myrank,'_div_glob_it',it,'.bin'
     open(unit=IOUT,file=trim(LOCAL_PATH)//trim(outputname),status='unknown',form='unformatted',iostat=ier)
     if (ier /= 0) stop 'error opening file div_glob'
     write(IOUT) div_glob
@@ -779,37 +796,43 @@
     ! writes out stress tensor
     if (MOVIE_VOLUME_STRESS) then
       ! stress tensor on elemental level
-      write(outputname,"('/proc',i6.6,'_stress_xx_it',i6.6,'.bin')") myrank,it
+      !write(outputname,"('/proc',i6.6,'_stress_xx_it',i6.6,'.bin')") myrank,it
+      write(outputname,format_str)'/proc',myrank,'_stress_xx_it',it,'.bin'
       open(unit=IOUT,file=trim(LOCAL_PATH)//trim(outputname),status='unknown',form='unformatted',iostat=ier)
       if (ier /= 0) stop 'error opening file stress_xx_it'
       write(IOUT) stress_xx
       close(IOUT)
 
-      write(outputname,"('/proc',i6.6,'_stress_yy_it',i6.6,'.bin')") myrank,it
+      !write(outputname,"('/proc',i6.6,'_stress_yy_it',i6.6,'.bin')") myrank,it
+      write(outputname,format_str)'/proc',myrank,'_stress_yy_it',it,'.bin'
       open(unit=IOUT,file=trim(LOCAL_PATH)//trim(outputname),status='unknown',form='unformatted',iostat=ier)
       if (ier /= 0) stop 'error opening file stress_yy_it'
       write(IOUT) stress_yy
       close(IOUT)
 
-      write(outputname,"('/proc',i6.6,'_stress_zz_it',i6.6,'.bin')") myrank,it
+      !write(outputname,"('/proc',i6.6,'_stress_zz_it',i6.6,'.bin')") myrank,it
+      write(outputname,format_str)'/proc',myrank,'_stress_zz_it',it,'.bin'
       open(unit=IOUT,file=trim(LOCAL_PATH)//trim(outputname),status='unknown',form='unformatted',iostat=ier)
       if (ier /= 0) stop 'error opening file stress_zz_it'
       write(IOUT) stress_zz
       close(IOUT)
 
-      write(outputname,"('/proc',i6.6,'_stress_xy_it',i6.6,'.bin')") myrank,it
+      !write(outputname,"('/proc',i6.6,'_stress_xy_it',i6.6,'.bin')") myrank,it
+      write(outputname,format_str)'/proc',myrank,'_stress_xy_it',it,'.bin'
       open(unit=IOUT,file=trim(LOCAL_PATH)//trim(outputname),status='unknown',form='unformatted',iostat=ier)
       if (ier /= 0) stop 'error opening file stress_xy_it'
       write(IOUT) stress_xy
       close(IOUT)
 
-      write(outputname,"('/proc',i6.6,'_stress_xz_it',i6.6,'.bin')") myrank,it
+      !write(outputname,"('/proc',i6.6,'_stress_xz_it',i6.6,'.bin')") myrank,it
+      write(outputname,format_str)'/proc',myrank,'_stress_xz_it',it,'.bin'
       open(unit=IOUT,file=trim(LOCAL_PATH)//trim(outputname),status='unknown',form='unformatted',iostat=ier)
       if (ier /= 0) stop 'error opening file stress_xz_it'
       write(IOUT) stress_xz
       close(IOUT)
 
-      write(outputname,"('/proc',i6.6,'_stress_yz_it',i6.6,'.bin')") myrank,it
+      !write(outputname,"('/proc',i6.6,'_stress_yz_it',i6.6,'.bin')") myrank,it
+      write(outputname,format_str)'/proc',myrank,'_stress_yz_it',it,'.bin'
       open(unit=IOUT,file=trim(LOCAL_PATH)//trim(outputname),status='unknown',form='unformatted',iostat=ier)
       if (ier /= 0) stop 'error opening file stress_yz_it'
       write(IOUT) stress_yz
@@ -821,7 +844,8 @@
   if (ACOUSTIC_SIMULATION) then
     ! outputs pressure
     if (.not. ELASTIC_SIMULATION .and. .not. POROELASTIC_SIMULATION) then
-      write(outputname,"('/proc',i6.6,'_pressure_it',i6.6,'.bin')")myrank,it
+      !write(outputname,"('/proc',i6.6,'_pressure_it',i6.6,'.bin')")myrank,it
+      write(outputname,format_str)'/proc',myrank,'_pressure_it',it,'.bin'
       open(unit=IOUT,file=trim(LOCAL_PATH)//trim(outputname),status='unknown',form='unformatted',iostat=ier)
       if (ier /= 0) stop 'error opening file movie output pressure'
       write(IOUT) wavefield_pressure

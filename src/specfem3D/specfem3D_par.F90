@@ -114,6 +114,9 @@ module specfem_par
   ! time loop step
   integer :: it
 
+  ! number of digits in total time steps for file name formatting.
+  integer :: ndigt
+
 !! DK DK added this temporarily here to make SPECFEM3D and SPECFEM3D_GLOBE much more similar
 !! DK DK in terms of the structure of their main time iteration loop; these are future features
 !! DK DK that are missing in this code but implemented in the other and that could thus be cut and pasted one day
