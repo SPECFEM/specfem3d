@@ -1,0 +1,77 @@
+----------------------------------------------------------------------
+README - acoustic-elastic travel-time kernels with UNDO_ATTENUATION_AND_OR_PML
+----------------------------------------------------------------------
+
+This example computes travel-time sensitivity kernels for a small coupled
+acoustic-elastic model, using the undo_attenuation time loop for the kernel
+simulation (UNDO_ATTENUATION_AND_OR_PML = .true. in DATA/Par_file; the model has
+no attenuation, the forward wavefield is recomputed from snapshots saved every
+NT_DUMP_ATTENUATION time steps).
+
+The model is a box meshed with SPECFEM's internal mesher xmeshfem3D:
+
+     model       : 3 km x 3 km x 2.4 km, 16 x 16 x 12 elements
+                   acoustic layer on top  (0 - 800 m depth)   : rho = 1020 kg/m^3, vp = 1500 m/s
+                   elastic layer below    (800 - 2400 m depth): rho = 2500 kg/m^3, vp = 3000 m/s, vs = 1730 m/s
+                   Stacey absorbing boundaries on the sides and bottom
+     time stepping: DT = 0.004 s, NSTEP = 600, NT_DUMP_ATTENUATION = 100
+
+Kernels are computed for two configurations, where source and receiver swap positions:
+
+  source_in_fluid  - explosion in the fluid at (x,y) = (1300,1400) m, 450 m depth,
+                     receiver DB.X1 in the solid at (x,y) = (2100,1400) m, 1350 m depth
+                     (DATA/CMTSOLUTION.source_in_fluid, DATA/STATIONS.source_in_fluid)
+
+  source_in_solid  - explosion in the solid at (2100,1400) m, 1350 m depth,
+                     receiver DB.X1 in the fluid at (1300,1400) m, 450 m depth
+                     (DATA/CMTSOLUTION.source_in_solid, DATA/STATIONS.source_in_solid)
+
+Both sources have a half duration of 0.2 s. The adjoint sources are travel-time
+adjoint sources (utils/adjoint_sources/traveltime) for the direct P arrival,
+in a time window from 0.1 s to 0.75 s:
+
+  receiver in the solid: Z-component of the displacement (DB.X1.CXZ.semd)
+
+  receiver in the fluid: pressure (DB.X1.CXP.semp, SAVE_SEISMOGRAMS_PRESSURE = .true.).
+                     In acoustic elements, the solver adds the first component of the
+                     adjoint source (DB.X1.CXX.adj) to the acoustic potential, which takes
+                     minus the second time derivative of the pressure adjoint source
+                     (Peter et al., 2011, eq. (A8)). create_adjoint_sources.sh does this
+                     with finite differences; the other two components are zero.
+
+note: the runs use 4 MPI processes (NPROC = 4); the kernel script takes less than a minute.
+
+note: the scripts use GNU sed (sed -i "..."). On macOS, put a GNU sed first in your PATH.
+
+----------------------------------------------------------------------
+step-by-step tutorial:
+
+1. compile all binaries in the root directory SPECFEM3D/:
+     > ./configure FC=gfortran MPIFC=mpif90
+     > make all
+
+2. run forward simulation (configuration source_in_fluid):
+     > ./run_this_example.sh
+
+   compare the seismograms in OUTPUT_FILES/ with the reference ones in directory REF_SEIS/
+
+3. run kernel simulations for both configurations:
+     > ./run_this_example_kernel.sh
+
+   this runs the mesher and database generation once, then for each configuration
+   a forward simulation saving the forward wavefield, the adjoint source creation and
+   the kernel simulation (SIMULATION_TYPE = 3). Outputs, adjoint sources and kernels
+   are stored in OUTPUT_FILES.source_in_fluid/ and OUTPUT_FILES.source_in_solid/.
+
+4. plot the kernels, either with a python installation that has numpy and matplotlib:
+     > python plot_kernels.py
+
+   or with uv (https://docs.astral.sh/uv/), which installs these two packages by itself:
+     > uv run plot_kernels.py
+
+   this creates kernels.png (compare with the version in this directory): the alpha, beta
+   and rho prime kernels (fluid: alpha_acoustic_kernel, rhop_acoustic_kernel; solid:
+   alpha_kernel, beta_kernel, rhop_kernel) on the vertical x-z slice through source and
+   receiver, for source_in_fluid (top) and source_in_solid (bottom).
+   Star: source, triangle: receiver, line: fluid-solid interface.
+
