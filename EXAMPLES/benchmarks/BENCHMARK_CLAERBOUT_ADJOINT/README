@@ -16,3 +16,6 @@ or for a more detailed test:
 Note that for the Claerbout's approximation:  F dm = S(m+dm) - S(m)
 the perturbation dm should be small to be valid.
 
+To run the kernel test with the undo_attenuation time loop (UNDO_ATTENUATION_AND_OR_PML),
+set UNDO_ATT=".true." in the user parameters at the top of run_this_example_kernel.sh.
+

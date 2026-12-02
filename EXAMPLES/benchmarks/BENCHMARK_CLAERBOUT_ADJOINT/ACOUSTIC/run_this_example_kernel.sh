@@ -20,6 +20,9 @@ perturb_param="vp"
 # perturbation (should be small enough for approximating S(m - m0) ~ S(m) - S(m0)
 perturb_percent=0.02
 
+# undo attenuation and/or PML time loop for the forward and kernel simulations (.true. or .false.)
+UNDO_ATT=".false."
+
 ##############################################
 
 echo
@@ -27,6 +30,7 @@ echo "setup:"
 echo "  SIM_TYPE                : $SIM_TYPE     (1 == acoustic / 2 == elastic / 3 == coupled acoustic-elastic)"
 echo "  perturbation parameter  : $perturb_param"
 echo "  perturbation percent    : $perturb_percent"
+echo "  undo attenuation        : $UNDO_ATT"
 echo
 
 # gets Par_file parameters
@@ -119,6 +123,12 @@ ln -s ../$ROOT/bin/xcombine_vol_data_vtk
 cd ../
 
 fi
+
+########################### undo attenuation ################################
+
+# sets UNDO_ATTENUATION_AND_OR_PML for all simulations below (restored at the end)
+UNDO_ATT_ORG=`grep '^UNDO_ATTENUATION_AND_OR_PML ' DATA/Par_file | cut -d = -f 2 | cut -d \# -f 1 | tr -d ' '`
+sed -i "s:^UNDO_ATTENUATION_AND_OR_PML .*=.*:UNDO_ATTENUATION_AND_OR_PML     = $UNDO_ATT:" ./DATA/Par_file
 
 ########################### data ########################################
 
@@ -333,6 +343,9 @@ echo
 
 # checks exit code
 if [[ $? -ne 0 ]]; then exit 1; fi
+
+# restore undo attenuation setting
+sed -i "s:^UNDO_ATTENUATION_AND_OR_PML .*=.*:UNDO_ATTENUATION_AND_OR_PML     = $UNDO_ATT_ORG:" ./DATA/Par_file
 
 # restore constants.h
 if [ "$do_setup" == "1" ]; then
