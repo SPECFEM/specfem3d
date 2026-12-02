@@ -557,11 +557,18 @@
           endif
 
           ! calculates stiffness term
-          ! acoustic solver
-          ! (needs to be done first, before elastic one)
-          if (ACOUSTIC_SIMULATION) call compute_forces_acoustic_forward_calling()
-          ! elastic solver
-          if (ELASTIC_SIMULATION) call compute_forces_viscoelastic_calling()
+          ! note: the order of the computations for acoustic and elastic domains is crucial for coupled simulations
+          if (ELASTIC_SIMULATION .and. ACOUSTIC_SIMULATION) then
+            ! coupled acoustic-elastic simulations
+            ! 1. elastic domain w/ adjoint wavefields
+            call compute_forces_viscoelastic_calling()
+            ! 2. acoustic domain w/ adjoint wavefields
+            call compute_forces_acoustic_forward_calling()
+          else
+            ! non-coupled simulations (purely acoustic or elastic)
+            if (ACOUSTIC_SIMULATION) call compute_forces_acoustic_forward_calling()
+            if (ELASTIC_SIMULATION) call compute_forces_viscoelastic_calling()
+          endif
           ! poroelastic solver
           if (POROELASTIC_SIMULATION) call compute_forces_poroelastic_calling()
         enddo ! istage
