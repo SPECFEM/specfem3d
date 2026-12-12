@@ -279,9 +279,8 @@
   ! coupling surfaces: takes point of view from acoustic elements, i.e. if element is acoustic
   !                               and has an elastic neighbor, then this acoustic element is added to
   !                               the coupling elements and its corresponding coupling surface
-  !                               ( no matter in which MPI partition it is)
-  ! note: we use acoustic elements as reference elements because we will need
-  !          density from acoustic element when coupling pressure in case of gravity
+  !                               (no matter in which MPI partition it is)
+  ! note: we use acoustic elements as reference elements
   do ispec = 1,nspec
 
     if (ispec_is_acoustic(ispec)) then

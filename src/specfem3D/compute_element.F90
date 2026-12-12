@@ -256,7 +256,7 @@ contains
       xixl = xix_regular
 
       DO_LOOP_IJK
-        ! form dot product with test vector, non-symmetric form (which is useful in the case of PML)
+        ! form dot product with test vector, non-symmetric form
         tempx1(INDEX_IJK) = jacobianl * sigma_xx(INDEX_IJK) * xixl ! this goes to accel_x
         tempy1(INDEX_IJK) = jacobianl * sigma_xy(INDEX_IJK) * xixl ! this goes to accel_y
         tempz1(INDEX_IJK) = jacobianl * sigma_xz(INDEX_IJK) * xixl ! this goes to accel_z
@@ -496,7 +496,7 @@ contains
         gammazl = gammazstore(INDEX_IJK,ispec_irreg)
         jacobianl = jacobianstore(INDEX_IJK,ispec_irreg)
 
-        ! form dot product with test vector, non-symmetric form (which is useful in the case of PML)
+        ! form dot product with test vector, non-symmetric form
         tempx1(INDEX_IJK) = jacobianl * &
                             (sigma_xx(INDEX_IJK) * xixl + sigma_yx(INDEX_IJK) * xiyl + sigma_zx(INDEX_IJK) * xizl)
         tempy1(INDEX_IJK) = jacobianl * &
@@ -610,8 +610,9 @@ contains
 !  double precision :: minus_g_over_radius,minus_dg_plus_g_over_radius
 !  double precision :: cos_theta,sin_theta,cos_phi,sin_phi
 !  double precision :: cos_theta_sq,sin_theta_sq,cos_phi_sq,sin_phi_sq
-  real(kind=CUSTOM_REAL) :: factor,sx_l,sy_l,sz_l,gxl,gyl,gzl,jacobianl
-  real(kind=CUSTOM_REAL) :: Hxxl,Hyyl,Hzzl,Hxyl,Hxzl,Hyzl
+  real(kind=CUSTOM_REAL) :: factor,sx_l,sy_l,sz_l,jacobianl
+  real(kind=CUSTOM_REAL) :: gzl  ! gxl,gyl
+  real(kind=CUSTOM_REAL) :: Hzzl ! Hxxl,Hyyl,Hzzl,Hxyl,Hxzl,Hyzl
 
 !  integer :: int_radius
   integer :: iglob
@@ -636,8 +637,8 @@ contains
 
     ! Cartesian components of the gravitational acceleration
     ! assumes g acts in vertical direction only
-    gxl = 0._CUSTOM_REAL            ! (minus_g * sin_theta * cos_phi) * rho
-    gyl = 0._CUSTOM_REAL            ! (minus_g * sin_theta * sin_phi) * rho
+    !gxl = 0._CUSTOM_REAL            ! (minus_g * sin_theta * cos_phi) * rho
+    !gyl = 0._CUSTOM_REAL            ! (minus_g * sin_theta * sin_phi) * rho
     gzl = minus_g(iglob) * rhol     ! (minus_g * cos_theta) * rho
 
     ! Cartesian components of gradient of gravitational acceleration
@@ -673,18 +674,18 @@ contains
     !                    xy (i=1, j=2): (sx * gx + sy * gy + sz * gz) * 0 - sx gy == - sx * gy
     !                    ..
     !
-    sigma_xx(INDEX_IJK) = sigma_xx(INDEX_IJK) + sy_l * gyl + sz_l * gzl
-    sigma_yy(INDEX_IJK) = sigma_yy(INDEX_IJK) + sx_l * gxl + sz_l * gzl
-    sigma_zz(INDEX_IJK) = sigma_zz(INDEX_IJK) + sx_l * gxl + sy_l * gyl
+    sigma_xx(INDEX_IJK) = sigma_xx(INDEX_IJK) + sz_l * gzl    ! + sy_l * gyl + sz_l * gzl
+    sigma_yy(INDEX_IJK) = sigma_yy(INDEX_IJK) + sz_l * gzl    ! + sx_l * gxl + sz_l * gzl
+    sigma_zz(INDEX_IJK) = sigma_zz(INDEX_IJK)                 ! + sx_l * gxl + sy_l * gyl
 
-    sigma_xy(INDEX_IJK) = sigma_xy(INDEX_IJK) - sx_l * gyl
-    sigma_yx(INDEX_IJK) = sigma_yx(INDEX_IJK) - sy_l * gxl
+    sigma_xy(INDEX_IJK) = sigma_xy(INDEX_IJK)    ! - sx_l * gyl
+    sigma_yx(INDEX_IJK) = sigma_yx(INDEX_IJK)    ! - sy_l * gxl
 
     sigma_xz(INDEX_IJK) = sigma_xz(INDEX_IJK) - sx_l * gzl
-    sigma_zx(INDEX_IJK) = sigma_zx(INDEX_IJK) - sz_l * gxl
+    sigma_zx(INDEX_IJK) = sigma_zx(INDEX_IJK)    ! - sz_l * gxl
 
     sigma_yz(INDEX_IJK) = sigma_yz(INDEX_IJK) - sy_l * gzl
-    sigma_zy(INDEX_IJK) = sigma_zy(INDEX_IJK) - sz_l * gyl
+    sigma_zy(INDEX_IJK) = sigma_zy(INDEX_IJK)    ! - sz_l * gyl
 
     ! H term contribution
     ! note: this computes term \rho s \cdot H
@@ -735,12 +736,12 @@ contains
     ! and y-component correspondingly.
     !
     ! flat Earth: assumes g only acts in negative z-direction
-    Hxxl = 0._CUSTOM_REAL
-    Hyyl = 0._CUSTOM_REAL
+    !Hxxl = 0._CUSTOM_REAL
+    !Hyyl = 0._CUSTOM_REAL
     Hzzl = minus_deriv_gravity(iglob)
-    Hxyl = 0._CUSTOM_REAL
-    Hxzl = 0._CUSTOM_REAL
-    Hyzl = 0._CUSTOM_REAL
+    !Hxyl = 0._CUSTOM_REAL
+    !Hxzl = 0._CUSTOM_REAL
+    !Hyzl = 0._CUSTOM_REAL
 
     ! precompute vector
     if (ispec_irreg /= 0) then
@@ -751,9 +752,9 @@ contains
 
     factor = jacobianl * wgll_cube(INDEX_IJK) * rhol
 
-    rho_s_H(1,INDEX_IJK) = 0._CUSTOM_REAL     ! factor * (sx_l * Hxxl + sy_l * Hxyl + sz_l * Hxzl)
-    rho_s_H(2,INDEX_IJK) = 0._CUSTOM_REAL     ! factor * (sx_l * Hxyl + sy_l * Hyyl + sz_l * Hyzl)
-    rho_s_H(3,INDEX_IJK) = factor * (sx_l * Hxzl + sy_l * Hyzl + sz_l * Hzzl)
+    rho_s_H(1,INDEX_IJK) = 0._CUSTOM_REAL       ! factor * (sx_l * Hxxl + sy_l * Hxyl + sz_l * Hxzl)
+    rho_s_H(2,INDEX_IJK) = 0._CUSTOM_REAL       ! factor * (sx_l * Hxyl + sy_l * Hyyl + sz_l * Hyzl)
+    rho_s_H(3,INDEX_IJK) = factor * sz_l * Hzzl ! factor * (sx_l * Hxzl + sy_l * Hyzl + sz_l * Hzzl)
   ENDDO_LOOP_IJK
 
   end subroutine compute_element_gravity

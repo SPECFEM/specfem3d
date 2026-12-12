@@ -89,12 +89,30 @@ module specfem_par
   integer, dimension(:), allocatable :: free_surface_ispec
   integer :: num_free_surface_faces
 
+  ! fixed boundary arrays
+  integer, dimension(:,:,:), allocatable :: fixed_bdry_ijk
+  integer, dimension(:), allocatable :: fixed_bdry_ispec
+  integer :: num_fixed_bdry_faces
+
+  ! roller boundary arrays
+  real(kind=CUSTOM_REAL), dimension(:,:,:), allocatable :: roller_bdry_normal ! shape(NDIM,num_roller_bdry_nodes)
+  !real(kind=CUSTOM_REAL), dimension(:,:), allocatable :: roller_bdry_jacobian2Dw
+  integer, dimension(:,:,:), allocatable :: roller_bdry_ijk
+  integer, dimension(:), allocatable :: roller_bdry_ispec
+  integer :: num_roller_bdry_faces
+
   ! attenuation
   integer :: NSPEC_ATTENUATION_AB = 0
   character(len=MAX_STRING_LEN) :: prname_Q
 
   ! additional mass matrix for ocean load
   real(kind=CUSTOM_REAL), dimension(:), allocatable :: rmass_ocean_load
+
+  ! for approximate ocean load contribution
+  integer :: npoin_oceans
+  integer, dimension(:),allocatable :: ibool_ocean_load
+  real(kind=CUSTOM_REAL), dimension(:,:),allocatable :: normal_ocean_load
+  real(kind=CUSTOM_REAL), dimension(:),allocatable :: rmass_ocean_load_selected
 
   !-----------------------------------------------------------------
   ! time scheme

@@ -140,7 +140,7 @@
 !!
 !!-----------------------------------------------------------
 
-!! DK DK for gravity integrals
+! for gravity integrals
   logical, parameter :: GRAVITY_INTEGRALS = .false. !!! .true.
 
 ! check for negative Jacobians in the calculation of integrals or not
@@ -618,7 +618,15 @@
 !!-----------------------------------------------------------
 
 ! allows for parallelizing fault surfaces across different MPI slices
-  logical, parameter :: PARALLEL_FAULT = .true.
+  logical, parameter :: PARALLEL_FAULT = .false.
+
+! non-parallel faults, redistribute all elements in proc-0 to higher procs
+! (such that only fault elements are left in proc-0)
+  logical, parameter :: DISTRIBUTE_ALL_PROC_NULL_ELEMENTS = .false.
+
+! non-parallel faults, redistribute only the equivalent number of newly added fault elements from proc-0 to higher procs
+! (such that the resulting number of elements in proc-0 remains as initially partitioned)
+  logical, parameter :: DISTRIBUTE_NUM_FAULT_PROC_NULL_ELEMENTS = .false.
 
 ! to stabilize simulation:
 ! synchronizes displ and veloc arrays across different MPI processes

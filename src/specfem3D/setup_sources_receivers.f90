@@ -192,10 +192,13 @@
   ! user output
   if (myrank == 0) then
     write(IMAIN,*)
-    write(IMAIN,*) 'sources: ',NSOURCES
+    write(IMAIN,*) 'Sources'
+    write(IMAIN,'(1x,7("="))')
+    write(IMAIN,*)
+    write(IMAIN,*) '  Total number of sources: ',NSOURCES
     ! finite fault simulations ignore CMT and force sources
     if (HAS_FINITE_FAULT_SOURCE) &
-      write(IMAIN,*) '         finite fault simulation'
+      write(IMAIN,*) '  Finite fault simulation'
     call flush_IMAIN()
   endif
 
@@ -685,6 +688,9 @@
   integer :: isource,ixmin,ixmax,iymin,iymax,izmin,izmax,iface,ispec
   logical :: is_on,is_on_all
 
+  ! check only for non-gravity simulations
+  if (GRAVITY) return
+
   ! outputs a warning in case of an acoustic source lying on the free surface
   do isource = 1,NSOURCES
     ! checks if source is close to face
@@ -1044,6 +1050,9 @@
 
   integer :: irec,ixmin,ixmax,iymin,iymax,izmin,izmax,iface,ispec
   logical :: is_on,is_on_all
+
+  ! check only for non-gravity simulations
+  if (GRAVITY) return
 
   ! outputs a warning in case the receiver is lying on the free surface
   do irec = 1,nrec

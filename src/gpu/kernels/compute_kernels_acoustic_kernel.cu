@@ -46,8 +46,7 @@ __global__ void compute_kernels_acoustic_kernel(int* ispec_is_acoustic,
                                                 realw* rho_ac_kl,
                                                 realw* kappa_ac_kl,
                                                 realw deltat,
-                                                int NSPEC_AB,
-                                                int gravity) {
+                                                int NSPEC_AB) {
 
   int ispec = blockIdx.x + blockIdx.y*gridDim.x;
   int ijk = threadIdx.x;
@@ -95,13 +94,13 @@ __global__ void compute_kernels_acoustic_kernel(int* ispec_is_acoustic,
     compute_gradient_kernel(ijk,ispec_irreg,scalar_field_displ,b_displ_loc,
                             d_hprime_xx,
                             d_xix,d_xiy,d_xiz,d_etax,d_etay,d_etaz,d_gammax,d_gammay,d_gammaz,
-                            rhol,xix_regular,gravity);
+                            rhol,xix_regular);
 
     // acceleration vector
     compute_gradient_kernel(ijk,ispec_irreg,scalar_field_accel,accel_loc,
                             d_hprime_xx,
                             d_xix,d_xiy,d_xiz,d_etax,d_etay,d_etaz,d_gammax,d_gammay,d_gammaz,
-                            rhol,xix_regular,gravity);
+                            rhol,xix_regular);
 
     // note: the gradients grad(..) above will have a 1/rho factor added in routine compute_gradient_kernel()
     //       (as in compute_gradient_in_acoustic() for CPU)

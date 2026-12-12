@@ -192,8 +192,13 @@ __global__ void compute_coupling_elastic_ac_kernel(field* potential_dot_dot_acou
                                                     int* d_ibool,
                                                     int gravity,
                                                     realw* minus_g,
-                                                    realw* rhostore,
-                                                    realw* displ,
+                                                    realw* d_xiz,
+                                                    realw* d_etaz,
+                                                    realw* d_gammaz,
+                                                    const int* d_irregular_element_number,
+                                                    const realw xix_regular,
+                                                    realw_const_p d_hprime_xx,
+                                                    field_const_p d_potential_acoustic,
                                                     int simulation_type,
                                                     int backward_simulation) ;
 
@@ -204,13 +209,10 @@ __global__ void compute_coupling_elastic_ac_kernel(field* potential_dot_dot_acou
 
 __global__ void compute_coupling_ocean_cuda_kernel(realw* accel,
                                                    realw* rmassx,realw* rmassy,realw* rmassz,
+                                                   int npoin_oceans,
+                                                   int* ibool_ocean_load,
                                                    realw* rmass_ocean_load,
-                                                   int num_free_surface_faces,
-                                                   int* free_surface_ispec,
-                                                   int* free_surface_ijk,
-                                                   realw* free_surface_normal,
-                                                   int* d_ibool,
-                                                   int* updated_dof_ocean_load) ;
+                                                   realw* normal_ocean_load) ;
 
 
 //
@@ -362,8 +364,7 @@ __global__ void compute_kernels_acoustic_kernel(int* ispec_is_acoustic,
                                                 realw* rho_ac_kl,
                                                 realw* kappa_ac_kl,
                                                 realw deltat,
-                                                int NSPEC_AB,
-                                                int gravity) ;
+                                                int NSPEC_AB) ;
 
 
 //
@@ -428,8 +429,7 @@ __global__ void compute_kernels_hess_ac_cudakernel(int* ispec_is_acoustic,
                                                    realw* hess_rho_ac_kl,
                                                    realw* hess_kappa_ac_kl,
                                                    realw deltat,
-                                                   int NSPEC_AB,
-                                                   int gravity) ;
+                                                   int NSPEC_AB) ;
 
 
 //
@@ -1226,7 +1226,10 @@ pml_kernel_2_impl(int nb_blocks_to_compute,
                   realw_const_p pml_convolution_coef_alpha,
                   realw_const_p pml_convolution_coef_beta,
                   realw_const_p pml_convolution_coef_strain,
-                  realw_const_p pml_convolution_coef_abar);
+                  realw_const_p pml_convolution_coef_abar,
+                  realw_const_p d_minus_g,
+                  realw_const_p d_minus_deriv_gravity,
+                  const int GRAVITY);
 
 
 //

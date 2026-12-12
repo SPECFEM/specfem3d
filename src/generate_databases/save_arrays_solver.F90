@@ -64,6 +64,8 @@
 
   ! mesh adjacency
   use generate_databases_par, only: neighbors_xadj,neighbors_adjncy,num_neighbors_all
+  use generate_databases_par, only: num_fixed_bdry_faces,fixed_bdry_ispec,fixed_bdry_ijk
+  use generate_databases_par, only: num_roller_bdry_faces,roller_bdry_ispec,roller_bdry_ijk,roller_bdry_normal
 
   use create_regions_mesh_ext_par
 
@@ -256,6 +258,21 @@
     write(IOUT) free_surface_ijk
     write(IOUT) free_surface_jacobian2Dw
     write(IOUT) free_surface_normal
+  endif
+
+  ! fixed surface
+  write(IOUT) num_fixed_bdry_faces
+  if (num_fixed_bdry_faces > 0) then
+    write(IOUT) fixed_bdry_ispec
+    write(IOUT) fixed_bdry_ijk
+  endif
+
+  ! roller
+  write(IOUT) num_roller_bdry_faces
+  if (num_roller_bdry_faces > 0) then
+    write(IOUT) roller_bdry_ispec
+    write(IOUT) roller_bdry_ijk
+    write(IOUT) roller_bdry_normal
   endif
 
   ! acoustic-elastic coupling surface

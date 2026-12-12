@@ -185,20 +185,20 @@ jobs:
       CUDA_V: '12.1'
   - template: .azure-pipelines/configure-template.yml
     parameters:
-      TESTFLAGS: '--with-mpi --enable-vectorization --with-cuda=cuda11'
+      TESTFLAGS: '--with-mpi --enable-vectorization --with-cuda=cuda12'
       CUDA: true
       BUILD: true
 
-- job: compilation_CUDA12_latest
-  displayName: 'Compilation CUDA 12 latest'
+- job: compilation_CUDA13_latest
+  displayName: 'Compilation CUDA 13 latest'
   steps:
   - template: .azure-pipelines/install-template.yml
     parameters:
       CUDA: true
-      CUDA_V: '12.9'
+      CUDA_V: '13.2'
   - template: .azure-pipelines/configure-template.yml
     parameters:
-      TESTFLAGS: '--with-mpi --enable-vectorization --with-cuda=cuda12'
+      TESTFLAGS: '--with-mpi --enable-vectorization --with-cuda=cuda13'
       CUDA: true
       BUILD: true
 

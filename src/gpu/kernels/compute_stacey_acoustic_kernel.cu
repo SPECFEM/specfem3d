@@ -77,14 +77,19 @@ __global__ void compute_stacey_acoustic_kernel(field* potential_dot_acoustic,
       cpl = sqrt( kappal / rhol );
 
       // velocity
-      if (gravity){
-        // daniel: TODO - check gravity and stacey condition here...
-        // uses a potential definition of: s = grad(chi)
-        vel = potential_dot_acoustic[iglob] / rhol ;
-      }else{
-        // uses a potential definition of: s = 1/rho grad(chi)
-        vel = potential_dot_acoustic[iglob] / rhol;
-      }
+      // uses a potential definition of: s = 1/rho grad(chi)
+      vel = potential_dot_acoustic[iglob] / rhol ;
+
+      // todo: for future implementation where the potential definition differs between gravity and no-gravity cases
+      //if (gravity){
+      //  // uses a potential definition of: s = grad(chi)
+      //  vel = potential_dot_acoustic[iglob];
+      //}else{
+      //  // uses a potential definition of: s = 1/rho grad(chi)
+      //  vel = potential_dot_acoustic[iglob] / rhol;
+      //}
+      // to avoid compiler warnings
+      if (gravity) {}
 
       // gets associated, weighted jacobian
       jacobianw = abs_boundary_jacobian2Dw[INDEX2(NGLL2,igll,iface)];
@@ -166,14 +171,19 @@ __global__ void compute_stacey_acoustic_single_kernel(field* potential_dot_acous
         cpl = sqrt( kappal / rhol );
 
         // velocity
-        if (gravity){
-          // daniel: TODO - check gravity and stacey condition here...
-          // uses a potential definition of: s = grad(chi)
-          vel = potential_dot_acoustic[iglob] / rhol ;
-        }else{
-          // uses a potential definition of: s = 1/rho grad(chi)
-          vel = potential_dot_acoustic[iglob] / rhol;
-        }
+        // uses a potential definition of: s = 1/rho grad(chi)
+        vel = potential_dot_acoustic[iglob] / rhol ;
+
+        // todo: for future implementation where the potential definition differs between gravity and no-gravity cases
+        //if (gravity){
+        //  // uses a potential definition of: s = grad(chi)
+        //  vel = potential_dot_acoustic[iglob];
+        //}else{
+        //  // uses a potential definition of: s = 1/rho grad(chi)
+        //  vel = potential_dot_acoustic[iglob] / rhol;
+        //}
+        // to avoid compiler warnings
+        if (gravity) {}
 
         // gets associated, weighted jacobian
         jacobianw = abs_boundary_jacobian2Dw[INDEX2(NGLL2,igll,iface)];
@@ -238,14 +248,19 @@ __global__ void compute_stacey_acoustic_undoatt_kernel( field* potential_dot_aco
       cpl = sqrt( kappal / rhol );
 
       // velocity
-      if (gravity){
-        // daniel: TODO - check gravity and stacey condition here...
-        // uses a potential definition of: s = grad(chi)
-        vel = potential_dot_acoustic[iglob] / rhol ;
-      }else{
-        // uses a potential definition of: s = 1/rho grad(chi)
-        vel = potential_dot_acoustic[iglob] / rhol;
-      }
+      // uses a potential definition of: s = 1/rho grad(chi)
+      vel = potential_dot_acoustic[iglob] / rhol ;
+
+      // todo: for future implementation where the potential definition differs between gravity and no-gravity cases
+      //if (gravity){
+      //  // uses a potential definition of: s = grad(chi)
+      //  vel = potential_dot_acoustic[iglob];
+      //}else{
+      //  // uses a potential definition of: s = 1/rho grad(chi)
+      //  vel = potential_dot_acoustic[iglob] / rhol;
+      //}
+      // to avoid compiler warnings
+      if (gravity) {}
 
       // gets associated, weighted jacobian
       jacobianw = abs_boundary_jacobian2Dw[INDEX2(NGLL2,igll,iface)];

@@ -38,8 +38,13 @@ __global__ void compute_coupling_elastic_ac_kernel(field* potential_dot_dot_acou
                                                     int* d_ibool,
                                                     int gravity,
                                                     realw* minus_g,
-                                                    realw* rhostore,
-                                                    realw* displ,
+                                                    realw* d_xiz,
+                                                    realw* d_etaz,
+                                                    realw* d_gammaz,
+                                                    const int* d_irregular_element_number,
+                                                    const realw xix_regular,
+                                                    realw_const_p d_hprime_xx,
+                                                    field_const_p d_potential_acoustic,
                                                     int simulation_type,
                                                     int backward_simulation) {
 
@@ -50,7 +55,6 @@ __global__ void compute_coupling_elastic_ac_kernel(field* potential_dot_dot_acou
   field pressure;
   realw nx,ny,nz;
   realw jacobianw;
-  realw rhol;
 
   if (iface < num_coupling_ac_el_faces){
 
@@ -78,24 +82,71 @@ __global__ void compute_coupling_elastic_ac_kernel(field* potential_dot_dot_acou
 
     // acoustic pressure on global point
     if (gravity){
-      // takes density (from acoustic? element)
-      rhol = rhostore[INDEX4_PADDED(NGLLX,NGLLX,NGLLX,i,j,k,ispec)];
+      // note: uses potential chi such that displacement s = 1/rho grad(chi),
+      //       pressure becomes: p = - kappa ( div( s ) ) = - dot_dot_chi + grad(chi) * g
+      //
+      // g only acting in negative z-direction, i.e. g = - g z_hat and term: + grad(chi) * g = - g \partial_z \chi
+      //
+      // derivative along x, y, z for node (i,j,k)
+      // first double loop over GLL points to compute and store gradients
+      field temp1l,temp2l,temp3l;
+      field dpotentialdzl;
 
-      // note: uses potential chi such that displacement s = grad(chi),
-      //         pressure becomes: p = - kappa ( div( s ) ) = rho ( - dot_dot_chi + g * s )
-      //  g only acting in negative z-direction
+      temp1l = Make_field(0.f);
+      temp2l = Make_field(0.f);
+      temp3l = Make_field(0.f);
+      // we can merge the loops because NGLLX == NGLLY == NGLLZ
+      for(int l = 0; l < NGLLX; l++){
+        temp1l = temp1l + d_potential_acoustic[d_ibool[INDEX4_PADDED(NGLLX,NGLLX,NGLLX,l,j,k,ispec)] - 1] * d_hprime_xx[l*NGLLX+i];
+        temp2l = temp2l + d_potential_acoustic[d_ibool[INDEX4_PADDED(NGLLX,NGLLX,NGLLX,i,l,k,ispec)] - 1] * d_hprime_xx[l*NGLLX+j];
+        temp3l = temp3l + d_potential_acoustic[d_ibool[INDEX4_PADDED(NGLLX,NGLLX,NGLLX,i,j,l,ispec)] - 1] * d_hprime_xx[l*NGLLX+k];
+      }
 
-      // daniel: TODO - check gravity and coupling would be displ * nz  correct?
-      pressure = rhol*( - potential_dot_dot_acoustic[iglob]
-                       + minus_g[iglob] * displ[iglob*3+2] );
+      // grad(potential)
+      int ispec_irreg = d_irregular_element_number[ispec] - 1;
+      if (ispec_irreg >= 0) {
+        // irregular element
+        int offset = INDEX4_PADDED(NGLLX,NGLLX,NGLLX,i,j,k,ispec_irreg);
+        // get derivatives of ux, uy and uz with respect to x, y and z
+        //xixl = xixstore(i,j,k,ispec_irreg)
+        //xiyl = xiystore(i,j,k,ispec_irreg)
+        realw xizl = d_xiz[offset];
+        //etaxl = etaxstore(i,j,k,ispec_irreg)
+        //etayl = etaystore(i,j,k,ispec_irreg)
+        realw etazl = d_etaz[offset];
+        //gammaxl = gammaxstore(i,j,k,ispec_irreg)
+        //gammayl = gammaystore(i,j,k,ispec_irreg)
+        realw gammazl = d_gammaz[offset];
+        // derivatives of potential
+        //dpotentialdxl = xixl*temp1l + etaxl*temp2l + gammaxl*temp3l
+        //dpotentialdyl = xiyl*temp1l + etayl*temp2l + gammayl*temp3l
+        dpotentialdzl = xizl*temp1l + etazl*temp2l + gammazl*temp3l;
+      } else {
+        // regular element
+        // derivatives of potential
+        //dpotentialdxl = xix_regular * temp1l
+        //dpotentialdyl = xix_regular * temp2l
+        dpotentialdzl = xix_regular * temp3l;
+      }
 
-      //daniel: TODO - check gravity and coupling
-      //pressure = - potential_dot_dot_acoustic[iglob] ;
+      // coupling term: \int_\Gamma (\partial_t^2 chi - nabla chi \cdot \mathbf{g}) \mathbf{w} \cdot \mathbf{n} d\Gamma
+      //                with normal pointing outwards of acoustic element by reference, we need to switch signs:
+      //                p = - \partial_t^2 chi + nabla chi \cdot g
+      //                and term becomes
+      //                \int_\Gamma p \mathbf{w} \cdot \mathbf{n} d\Gamma
+      pressure = - potential_dot_dot_acoustic[iglob] + minus_g[iglob] * dpotentialdzl;
+
+      // approximation: g parallel to surface normal n
+      //                for example, for flat horizontal interfaces
+      //
+      //                then term: grad(chi) * g = -g rho [ (1/rho grad(chi)) * n ] = -g rho [ displ_z * nz ]
+      //                replacing s_fluid * n = s_solid * n  due to continuity of displacement in normal direction
+      //pressure = - potential_dot_dot_acoustic[iglob] + minus_g[iglob] * rhostore[INDEX4_PADDED(NGLLX,NGLLX,NGLLX,i,j,k,ispec)] * coupling_ac_el_dpotentialdz[iglob*3+2] * nz;
+
+      //debug
       //if (iface == 128 && igll == 5){
-      //  printf("coupling acoustic: %f %f \n",potential_dot_dot_acoustic[iglob],
-      //             minus_g[iglob] * displ[iglob*3+2]);
+      //  printf("coupling acoustic: %f %f %f\n",potential_dot_dot_acoustic[iglob],minus_g[iglob] * displ[iglob*3+2],pressure);
       //}
-
     }else{
       // no gravity: uses potential chi such that displacement s = 1/rho grad(chi)
       //                  pressure p = - kappa ( div( s )) then becomes: p = - dot_dot_chi

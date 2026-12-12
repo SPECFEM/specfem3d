@@ -169,6 +169,10 @@
                      NSPEC_CPML, &
                      PML_potential_acoustic_old,PML_potential_acoustic_new
 
+  ! for gravity
+  use specfem_par, only: GRAVITY
+  use pml_par, only: PML_acoustic_M_gravity
+
   implicit none
 
   integer, intent(in) :: ispec,ispec_CPML
@@ -181,7 +185,7 @@
   ! local parameters
   integer :: i,j,k,iglob,ispec_irreg
 
-  real(kind=CUSTOM_REAL) :: wgllcube,kappal_inv,jacobianl
+  real(kind=CUSTOM_REAL) :: wgllcube,kappal_inv,jacobianl,weight
   real(kind=CUSTOM_REAL) :: coef0_x,coef1_x,coef2_x,coef0_y,coef1_y,coef2_y,coef0_z,coef1_z,coef2_z
   real(kind=CUSTOM_REAL) :: A_1,A_2,A_3,A_4,A_5
 
@@ -233,8 +237,39 @@
         if (ispec_irreg /= 0) jacobianl = jacobianstore(i,j,k,ispec_irreg)
         kappal_inv = 1._CUSTOM_REAL / kappastore(i,j,k,ispec)
 
+        weight = wgllcube * kappal_inv * jacobianl
+
+        ! for gravity
+        if (GRAVITY) then
+          ! note: Gravity modified the mass matrix for free surface nodes adding an M_g term:
+          !         M = M_V + M_C + M_g
+          !       The volume term M_V uses the same weights as the above parameter `weight`.
+          !       The term M_C is added for Newmark schemes.
+          !       The term M_g is added by gravity and dominates for surface nodes.
+          !       For example, in an oceanic layer
+          !         M_g ~ dx^2 / (rho * G) while M_V ~ dx^3 / kappa.
+          !
+          !       Ignoring this M_g term in the weight factor here, would basically make the PML damping too small
+          !       and unstable for longer simulation times.
+          !
+          !       We thus multiply by a weight (M_V + M_g) such that when acceleration is calculated by
+          !       multiplying with the inverse mass matrix like:
+          !         potential_dot_dot = 1/M( .. default) - 1/M * potential_dot_dot_PML
+          !                           = 1/M(..) - 1/M * (M_V + M_g) (.. PML)
+          !                           = 1/M(..) - (M_V + M_g)/(M_V + M_C + M_g) (.. PML)
+          !
+          !       Thus, the PML surface nodes will have the PML damping not removed by adding a relatively large M_g term.
+          !       This helps stabilizing acoustic PML elements with free surface nodes.
+          !
+          !       For surface nodes off the free surface, M_g is zero and the expression becomes the same as for the
+          !       no-gravity case.
+          !
+          ! stability work-around
+          weight = weight + PML_acoustic_M_gravity(i,j,k,ispec_CPML)
+        endif
+
         ! updates PML potential
-        potential_dot_dot_acoustic_CPML(i,j,k) =  wgllcube * kappal_inv * jacobianl * &
+        potential_dot_dot_acoustic_CPML(i,j,k) =  weight * &
                   ( A_1 * potential_dot_acoustic(iglob) + A_2 * potential_acoustic(iglob) &
                   + A_3 * rmemory_potential_acoustic(1,i,j,k,ispec_CPML) &
                   + A_4 * rmemory_potential_acoustic(2,i,j,k,ispec_CPML) &
@@ -627,7 +662,7 @@
             j = abs_boundary_ijk(2,igll,iface)
             k = abs_boundary_ijk(3,igll,iface)
 
-            iglob=ibool(i,j,k,ispec)
+            iglob = ibool(i,j,k,ispec)
 
             potential_dot_dot_acoustic(iglob) = 0._CUSTOM_REAL
             potential_dot_acoustic(iglob) = 0._CUSTOM_REAL

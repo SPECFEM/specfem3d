@@ -15,19 +15,24 @@ parameters:
 
 steps:
 - script: |
+    # getting updated environment (CUDA_HOME, PATH, ..)
+    if [ -f $HOME/.tmprc ]; then source $HOME/.tmprc; fi
     echo ""
     echo "configuration: default - TESTFLAGS=${{ parameters.TESTFLAGS }}"
     echo ""
     echo "compiler versions:"
     echo "gcc --version"
     gcc --version
+    if [[ $? -ne 0 ]]; then exit 1; fi
     echo "gfortran --version"
     gfortran --version
+    if [[ $? -ne 0 ]]; then exit 1; fi
     echo "mpif90 --version"
     mpif90 --version
+    if [[ $? -ne 0 ]]; then exit 1; fi
     echo ""
     # configuration
-    ./configure FC=gfortran MPIFC=mpif90 CC=gcc ${{ parameters.TESTFLAGS }}
+    ./configure FC=gfortran MPIFC=mpif90 CC=gcc ${{ parameters.TESTFLAGS }} MPI_INC="${MPI_INCLUDE}"
     if [[ $? -ne 0 ]]; then echo "configuration failed:"; cat config.log; echo ""; echo "exiting..."; exit 1; fi
     # we output to console
     sed -i "s:IMAIN .*:IMAIN = ISTANDARD_OUTPUT:" setup/constants.h
@@ -45,13 +50,19 @@ steps:
     echo "compiler versions:"
     echo "gcc --version"
     gcc --version
+    if [[ $? -ne 0 ]]; then exit 1; fi
     echo "gfortran --version"
     gfortran --version
+    if [[ $? -ne 0 ]]; then exit 1; fi
     echo "nvcc --version"
     nvcc --version
+    if [[ $? -ne 0 ]]; then exit 1; fi
     echo ""
     # configuration
-    ./configure FC=gfortran MPIFC=mpif90 CC=gcc ${{ parameters.TESTFLAGS }} CUDA_LIB="${CUDA_HOME}/lib64" CUDA_INC="${CUDA_HOME}/include" CUDA_FLAGS="-Xcompiler -Wall,-Wno-unused-function,-Wno-unused-const-variable,-Wfatal-errors -g -G"
+    ./configure FC=gfortran MPIFC=mpif90 CC=gcc ${{ parameters.TESTFLAGS }} \
+        CUDA_LIB="${CUDA_HOME}/lib64" CUDA_INC="${CUDA_HOME}/include" \
+        CUDA_FLAGS="-Xcompiler -Wall,-Wno-unused-function,-Wno-unused-const-variable,-Wfatal-errors -g -G" \
+        MPI_INC="${MPI_INCLUDE}"
     if [[ $? -ne 0 ]]; then echo "configuration failed:"; cat config.log; echo ""; echo "exiting..."; exit 1; fi
     # we output to console
     sed -i "s:IMAIN .*:IMAIN = ISTANDARD_OUTPUT:" setup/constants.h
@@ -71,12 +82,16 @@ steps:
     echo
     echo "gcc --version"
     gcc --version
+    if [[ $? -ne 0 ]]; then exit 1; fi
     echo "gfortran --version"
     gfortran --version
+    if [[ $? -ne 0 ]]; then exit 1; fi
     echo "mpif90 --version"
     mpif90 --version
+    if [[ $? -ne 0 ]]; then exit 1; fi
     echo ""
     make -j2 all
+    if [[ $? -ne 0 ]]; then exit 1; fi
 
   condition: ${{ parameters.BUILD }}
   displayName: 'Run Make'

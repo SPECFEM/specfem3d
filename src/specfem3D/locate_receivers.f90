@@ -109,7 +109,7 @@
     write(IMAIN,*) ' locating receivers'
     write(IMAIN,*) '********************'
     write(IMAIN,*)
-    write(IMAIN,'(1x,a,a,a)') 'reading receiver information from ', trim(rec_filename), ' file'
+    write(IMAIN,*) 'reading receiver information from ',trim(rec_filename),' file'
     write(IMAIN,*)
     if (USE_SOURCES_RECEIVERS_Z) then
       write(IMAIN,*) 'using sources/receivers Z:'
@@ -379,7 +379,7 @@
 
         ! receiver info
         write(IMAIN,*)
-        write(IMAIN,*) 'station # ',irec,'    ',trim(network_name(irec)),'    ',trim(station_name(irec))
+        write(IMAIN,*) 'Station # ',irec,'    ',trim(network_name(irec)),'    ',trim(station_name(irec))
 
         ! location info
         write(IMAIN,*) '     original latitude     : ',sngl(stlat(irec))

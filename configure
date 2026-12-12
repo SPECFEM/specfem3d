@@ -724,10 +724,16 @@ COND_HDF5_FALSE
 COND_HDF5_TRUE
 COND_ASDF_FALSE
 COND_ASDF_TRUE
+PETSCLIBS
+PETSC_CPPFLAGS
+WITH_PETSC
+PKG_CONFIG
 COND_ADIOS2_FALSE
 COND_ADIOS2_TRUE
 COND_ADIOS_FALSE
 COND_ADIOS_TRUE
+COND_PETSC_FALSE
+COND_PETSC_TRUE
 COND_VTK_FALSE
 COND_VTK_TRUE
 COND_OMP_FALSE
@@ -863,6 +869,7 @@ with_hip
 with_openmp
 enable_openmp
 enable_vtk
+enable_petsc
 with_adios
 with_adios2
 with_asdf
@@ -892,6 +899,8 @@ SCOTCH_INCLUDEDIR
 SCOTCH_LIBDIR
 MPIFC
 MPILIBS
+PETSC_CPPFLAGS
+PETSCLIBS
 MPICC
 FLAGS_CHECK
 LOCAL_PATH_IS_ALSO_GLOBAL
@@ -1549,6 +1558,7 @@ Optional Features:
   --enable-cuda-aware-mpi build CUDA-aware MPI enabled version [default=no]
   --enable-openmp         build OpenMP enabled version [default=no]
   --enable-vtk            build VTK enabled version [default=no]
+  --enable-petsc          build PETSc linear solver backend [default=no]
 
 Optional Packages:
   --with-PACKAGE[=ARG]    use PACKAGE [ARG=yes]
@@ -1599,6 +1609,9 @@ Some influential environment variables:
               Directory where Scotch libraries are installed
   MPIFC       MPI Fortran compiler command
   MPILIBS     extra libraries for linking MPI programs
+  PETSC_CPPFLAGS
+              PETSc preprocessor flags
+  PETSCLIBS   PETSc libraries for linking programs
   MPICC       MPI C compiler command
   FLAGS_CHECK Fortran compiler flags
   LOCAL_PATH_IS_ALSO_GLOBAL
@@ -3724,6 +3737,28 @@ fi
 
 
 ###
+### PETSc
+###
+
+# Check whether --enable-petsc was given.
+if test ${enable_petsc+y}
+then :
+  enableval=$enable_petsc; want_petsc="$enableval"
+else case e in #(
+  e) want_petsc=no ;;
+esac
+fi
+
+ if test x"$want_petsc" != xno; then
+  COND_PETSC_TRUE=
+  COND_PETSC_FALSE='#'
+else
+  COND_PETSC_TRUE='#'
+  COND_PETSC_FALSE=
+fi
+
+
+###
 ### ADIOS
 ###
 
@@ -3767,6 +3802,115 @@ else
   COND_ADIOS2_TRUE='#'
   COND_ADIOS2_FALSE=
 fi
+
+
+    ###
+    ### PETSc
+    ###
+
+    if test x"$want_petsc" != xno
+then :
+
+      printf '%s\n' "## ----- ##
+## PETSc ##
+## ----- ##"
+
+      if test "$want_mpi" != yes; then
+        as_fn_error $? "Cannot compile with PETSc without MPI." "$LINENO" 5
+      fi
+
+      # Extract the first word of "pkg-config", so it can be a program name with args.
+set dummy pkg-config; ac_word=$2
+{ printf '%s\n' "$as_me:${as_lineno-$LINENO}: checking for $ac_word" >&5
+printf %s "checking for $ac_word... " >&6; }
+if test ${ac_cv_path_PKG_CONFIG+y}
+then :
+  printf %s "(cached) " >&6
+else case e in #(
+  e) case $PKG_CONFIG in
+  [\\/]* | ?:[\\/]*)
+  ac_cv_path_PKG_CONFIG="$PKG_CONFIG" # Let the user override the test with a path.
+  ;;
+  *)
+  as_save_IFS=$IFS; IFS=$PATH_SEPARATOR
+for as_dir in $PATH
+do
+  IFS=$as_save_IFS
+  case $as_dir in #(((
+    '') as_dir=./ ;;
+    */) ;;
+    *) as_dir=$as_dir/ ;;
+  esac
+    for ac_exec_ext in '' $ac_executable_extensions; do
+  if as_fn_executable_p "$as_dir$ac_word$ac_exec_ext"; then
+    ac_cv_path_PKG_CONFIG="$as_dir$ac_word$ac_exec_ext"
+    printf '%s\n' "$as_me:${as_lineno-$LINENO}: found $as_dir$ac_word$ac_exec_ext" >&5
+    break 2
+  fi
+done
+  done
+IFS=$as_save_IFS
+
+  ;;
+esac ;;
+esac
+fi
+PKG_CONFIG=$ac_cv_path_PKG_CONFIG
+if test -n "$PKG_CONFIG"; then
+  { printf '%s\n' "$as_me:${as_lineno-$LINENO}: result: $PKG_CONFIG" >&5
+printf '%s\n' "$PKG_CONFIG" >&6; }
+else
+  { printf '%s\n' "$as_me:${as_lineno-$LINENO}: result: no" >&5
+printf '%s\n' "no" >&6; }
+fi
+
+
+      if test -z "$PKG_CONFIG"; then
+        as_fn_error $? "pkg-config is required to enable PETSc." "$LINENO" 5
+      fi
+
+      if test x"$PETSC_CPPFLAGS" = x || test x"$PETSCLIBS" = x; then
+        { printf '%s\n' "$as_me:${as_lineno-$LINENO}: checking for PETSc pkg-config module" >&5
+printf %s "checking for PETSc pkg-config module... " >&6; }
+        petsc_pkg_name=
+        for petsc_candidate in PETSc petsc; do
+          if $PKG_CONFIG --exists "$petsc_candidate"; then
+            petsc_pkg_name=$petsc_candidate
+            break
+          fi
+        done
+        if test -z "$petsc_pkg_name"; then
+          { printf '%s\n' "$as_me:${as_lineno-$LINENO}: result: not found" >&5
+printf '%s\n' "not found" >&6; }
+          as_fn_error $? "PETSc pkg-config module not found; set PETSC_CPPFLAGS and PETSCLIBS manually or adjust PKG_CONFIG_PATH." "$LINENO" 5
+        fi
+        { printf '%s\n' "$as_me:${as_lineno-$LINENO}: result: $petsc_pkg_name" >&5
+printf '%s\n' "$petsc_pkg_name" >&6; }
+
+        if test x"$PETSC_CPPFLAGS" = x; then
+          PETSC_CPPFLAGS=`$PKG_CONFIG --cflags "$petsc_pkg_name"`
+        fi
+        if test x"$PETSCLIBS" = x; then
+          PETSCLIBS=`$PKG_CONFIG --libs "$petsc_pkg_name"`
+        fi
+      fi
+
+      CPPFLAGS="$CPPFLAGS $PETSC_CPPFLAGS"
+      WITH_PETSC=yes
+
+      { printf '%s\n' "$as_me:${as_lineno-$LINENO}: PETSc preprocessor flags: $PETSC_CPPFLAGS" >&5
+printf '%s\n' "$as_me: PETSc preprocessor flags: $PETSC_CPPFLAGS" >&6;}
+      { printf '%s\n' "$as_me:${as_lineno-$LINENO}: PETSc libraries: $PETSCLIBS" >&5
+printf '%s\n' "$as_me: PETSc libraries: $PETSCLIBS" >&6;}
+
+else case e in #(
+  e)
+      WITH_PETSC=no
+     ;;
+esac
+fi
+
+
 
 
 ###
@@ -7919,6 +8063,8 @@ fi
 
 ############################################################
 # influential environment variables
+
+
 
 
 
@@ -12417,6 +12563,10 @@ Usually this means the macro was only invoked conditionally." "$LINENO" 5
 fi
 if test -z "${COND_VTK_TRUE}" && test -z "${COND_VTK_FALSE}"; then
   as_fn_error $? "conditional \"COND_VTK\" was never defined.
+Usually this means the macro was only invoked conditionally." "$LINENO" 5
+fi
+if test -z "${COND_PETSC_TRUE}" && test -z "${COND_PETSC_FALSE}"; then
+  as_fn_error $? "conditional \"COND_PETSC\" was never defined.
 Usually this means the macro was only invoked conditionally." "$LINENO" 5
 fi
 if test -z "${COND_ADIOS_TRUE}" && test -z "${COND_ADIOS_FALSE}"; then

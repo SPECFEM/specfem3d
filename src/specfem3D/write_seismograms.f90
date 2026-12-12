@@ -1066,12 +1066,15 @@
 
   implicit none
 
-  integer :: iorientation
-  character(len=3) :: channel
+  integer,intent(in) :: iorientation
+  character(len=3),intent(out) :: channel
 
   ! local parameters
   character(len=2) :: bic
   double precision:: sampling_rate
+
+  ! initializes
+  channel = ''
 
   ! gets band and instrument code
   sampling_rate = DT * NTSTEP_BETWEEN_OUTPUT_SAMPLE

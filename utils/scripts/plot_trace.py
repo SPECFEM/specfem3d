@@ -90,6 +90,128 @@ def plot_trace(files=[]):
             sys.exit(1)
 
     ## options
+    # filter options
+    use_filter = False
+    filter_type = 'bandpass'
+    lowcut = 0.001   # 1 mHz
+    highcut = 1.0    # 1 Hz
+    order = 4
+    # filter setup
+    if "--filter" in sys.argv:
+        use_filter = True
+    if "--filter-type" in sys.argv:
+        use_filter = True
+        idx = sys.argv.index("--filter-type")
+        filter_type = sys.argv[idx + 1]
+    if "--lowcut" in sys.argv:
+        use_filter = True
+        idx = sys.argv.index("--lowcut")
+        lowcut = float(sys.argv[idx + 1])
+    if "--highcut" in sys.argv:
+        use_filter = True
+        idx = sys.argv.index("--highcut")
+        highcut = float(sys.argv[idx + 1])
+    if "--filter-order" in sys.argv:
+        use_filter = True
+        idx = sys.argv.index("--filter-order")
+        order = int(sys.argv[idx + 1])
+    # user info
+    if use_filter:
+        if filter_type == 'bandpass':
+            print(f"using filter '{filter_type}' | lowcut {lowcut} (Hz) / highcut {highcut} (Hz) / order {order}")
+        elif filter_type == 'lowpass':
+            print(f"using filter '{filter_type}' | highcut-off {highcut} (Hz)")
+        elif filter_type == 'highpass':
+            print(f"using filter '{filter_type}' | lowcut-off {lowcut} (Hz)")
+        else:
+            print(f"using filter '{filter_type}' | lowcut {lowcut} (Hz) / highcut {highcut} (Hz) / order {order}")
+
+    # scaling factor
+    if "--scale" in sys.argv:
+        idx = sys.argv.index("--scale")
+        scale_val = float(sys.argv[idx + 1])
+        print(f"using scaling factor {scale_val}")
+    else:
+        scale_val = None
+
+    # shifting x-values
+    if "--xshift" in sys.argv:
+        idx = sys.argv.index("--xshift")
+        xshift_val = float(sys.argv[idx + 1])
+        print(f"using x-values shift {xshift_val}")
+    else:
+        xshift_val = None
+
+    # shifting y-values
+    if "--yshift" in sys.argv:
+        idx = sys.argv.index("--yshift")
+        yshift_val = float(sys.argv[idx + 1])
+        print(f"using y-values shift {yshift_val}")
+    else:
+        yshift_val = None
+
+    print("")
+
+    # Read seismogram data
+    times = []
+    values = []
+
+    for file in files:
+        print(f"file: {file}")
+
+        # data
+        data = np.loadtxt(file)
+        print(f"  length          = {len(data)}")
+
+        time = data[:, 0]
+        trace = data[:, 1]
+
+        if len(trace) <= 1:
+            print("  not enough data, skipping file...\n")
+            continue
+
+        # info
+        print(f"  time  start/end = {time[0]} / {time[-1]}")
+        print(f"  trace min/max   = {np.min(trace)} / {np.max(trace)}")
+        print("")
+
+        # Apply filter if requested
+        if use_filter:
+            # sampling interval
+            dt = time[1] - time[0]
+            # filter
+            trace = apply_filter(trace, dt, filter_type, lowcut, highcut, order)
+            print(f"  filtered trace min/max  = {np.min(trace)} / {np.max(trace)}")
+
+            if "--filter-save" in sys.argv:
+                # filename
+                root, ext = os.path.splitext(file)    # "OUTPUT_FILES/DB.A1.FXX", ".sema"
+                filename = f"{root}.filtered{ext}"    # "OUTPUT_FILES/DB.A1.FXX.filtered.sema"
+                np.savetxt(filename, np.column_stack((time, trace)), delimiter="\t")
+                print(f"  filtered trace saved as {filename}")
+
+        # apply scaling factor
+        if not scale_val is None:
+            trace *= scale_val
+            print(f"  scaled trace min/max    = {np.min(trace)} / {np.max(trace)}")
+
+        # shift x-values
+        if not xshift_val is None:
+            time += xshift_val
+            print(f"  x-shifted time min/max  = {time[0]} / {time[-1]}")
+
+        # shift y-values
+        if not yshift_val is None:
+            trace += yshift_val
+            print(f"  y-shifted trace min/max = {np.min(trace)} / {np.max(trace)}")
+
+        print("")
+
+        # store trace
+        times.append(time)
+        values.append(trace)
+
+    ## plotting options
     # color-blind palette
     use_colorblind = False
     if "--color-blind" in sys.argv:
@@ -125,102 +247,6 @@ def plot_trace(files=[]):
             print(f"using line color '{color}' {linecolor}")
         else:
             print(f"line color '{color}' - not recognized (only 'red', 'green', 'blue', 'gray', 'darkgray')")
-
-    # filter options
-    use_filter = False
-    filter_type = 'bandpass'
-    lowcut = 0.001   # 1 mHz
-    highcut = 1.0    # 1 Hz
-    order = 4
-    # filter setup
-    if "--filter" in sys.argv:
-        use_filter = True
-    if "--filter-type" in sys.argv:
-        use_filter = True
-        idx = sys.argv.index("--filter-type")
-        filter_type = sys.argv[idx + 1]
-    if "--lowcut" in sys.argv:
-        use_filter = True
-        idx = sys.argv.index("--lowcut")
-        lowcut = float(sys.argv[idx + 1])
-    if "--highcut" in sys.argv:
-        use_filter = True
-        idx = sys.argv.index("--highcut")
-        highcut = float(sys.argv[idx + 1])
-    if "--filter-order" in sys.argv:
-        use_filter = True
-        idx = sys.argv.index("--filter-order")
-        order = int(sys.argv[idx + 1])
-    # user info
-    if use_filter:
-        if filter_type == 'bandpass':
-            print(f"using filter '{filter_type}' | lowcut {lowcut} (Hz) / highcut {highcut} (Hz) / order {order}")
-        elif filter_type == 'lowpass':
-            print(f"using filter '{filter_type}' | highcut-off {highcut} (Hz)")
-        elif filter_type == 'hipass':
-            print(f"using filter '{filter_type}' | lowcut-off {lowcut} (Hz)")
-        else:
-            print(f"using filter '{filter_type}' | lowcut {lowcut} (Hz) / highcut {highcut} (Hz) / order {order}")
-
-    # scaling factor
-    if "--scale" in sys.argv:
-        idx = sys.argv.index("--scale")
-        scale_val = float(sys.argv[idx + 1])
-        print(f"using scaling factor {scale_val}")
-    else:
-        scale_val = None
-
-    # shifting x-values
-    if "--xshift" in sys.argv:
-        idx = sys.argv.index("--xshift")
-        xshift_val = float(sys.argv[idx + 1])
-        print(f"using x-values shift {xshift_val}")
-    else:
-        xshift_val = None
-
-    print("")
-
-    # Read seismogram data
-    times = []
-    values = []
-
-    for file in files:
-        print(f"file: {file}")
-
-        # data
-        data = np.loadtxt(file)
-        print(f"  length          = {len(data)}")
-
-        time = data[:, 0]
-        trace = data[:, 1]
-
-        if len(trace) <= 1:
-            print("  not enough data, skipping file...\n")
-            continue
-
-        # shift x-values
-        if xshift_val:
-            time += xshift_val
-
-        # Apply filter if requested
-        if use_filter:
-            # sampling interval
-            dt = time[1] - time[0]
-            # filter
-            trace = apply_filter(trace, dt, filter_type, lowcut, highcut, order)
-
-        # info
-        print(f"  time  start/end = {time[0]} / {time[-1]}")
-        print(f"  trace min/max   = {np.min(trace)} / {np.max(trace)}")
-        # apply scaling factor
-        if scale_val:
-            trace *= scale_val
-            print(f"  scaled trace min/max   = {np.min(trace)} / {np.max(trace)}")
-        print("")
-
-        # store trace
-        times.append(time)
-        values.append(trace)
 
     # Determine figure layout
     # color-blind friendly colors
@@ -384,10 +410,16 @@ def plot_trace(files=[]):
                 x1,x2 = ax.get_xlim()
                 y1,y2 = ax.get_ylim()
                 img_extent = [x1, x2, y1, y2]
+                # transparency alpha
+                img_alpha = 0.5
+                if "--img-alpha" in sys.argv:
+                    idx = sys.argv.index("--img-alpha")
+                    img_alpha = float(sys.argv[idx + 1]) if idx + 1 < len(sys.argv) else 0.5
+                    print(f"using background image transparency: alpha = {img_alpha}")
                 # render the image on the axes
                 # zorder=0 pushes it to the bottom layer safely behind lines
                 # alpha controls the transparency so the line stays legible
-                ax.imshow(img, extent=img_extent, zorder=0, alpha=0.5, aspect='auto')
+                ax.imshow(img, extent=img_extent, zorder=0, alpha=img_alpha, aspect='auto')
 
     #ax.grid(True, linestyle=':', alpha=0.5)
     #ax.ticklabel_format(style='scientific', axis='both', scilimits=(-3,3))
@@ -408,12 +440,12 @@ def plot_trace(files=[]):
 def usage():
     print("usage:")
     print("    ./plot_trace.py <file,e.g., DB.A1.FXZ.semd> [--title 'text'] [--label 'my trace' or --label1 'trace1', --label2 'trace2', ..]")
-    print("                                                [--filter] [--filter-type type] [--lowcut val] [--highcut val] [--filter-order val]")
+    print("                                                [--filter] [--filter-type type] [--lowcut val] [--highcut val] [--filter-order val] [--filter-save]")
     print("                                                [--show] [--color-blind] [--lw val] [--linecolor col]")
     print("                                                [--xlim x1 x2] [--ylim y1 y2]")
     print("                                                [--zoom x1 x2]")
-    print("                                                [--img file(e.g., myimage.jpg]")
-    print("                                                [--scale val]")
+    print("                                                [--img file(e.g., myimage.jpg] [--img-alpha val]")
+    print("                                                [--scale val] [--xshift val] [--yshift val]")
     print("  with")
     print("    title              - title text")
     print("    label              - trace label text")
@@ -422,15 +454,19 @@ def usage():
     print("    lowcut val         - Low cutoff frequency, val in Hz (for highpass/bandpass)")
     print("    highcut val        - High cutoff frequency, val in Hz (for lowpass/bandpass)")
     print("    filter-order val   - Butterworth filter order (default: 4)")
+    print("    filter-save        - save filtered trace")
     print("    show               - show figure (default just plots to file")
     print("    color-blind        - use color-blind friendly palette")
     print("    xlim x1 x2         - limit x-axis range")
     print("    ylim y1 y2         - limit y-axis range")
     print("    zoom x1 x2         - add zoom-in figure for x-range x1 to x2")
-    print("    image file         - adds file (like a jpg image) as background image")
+    print("    img file           - adds file (like a jpg image) as background image")
+    print("    img-alpha val      - transparency alpha value applied to background image (default 0.5)")
     print("    lw val             - line width value")
     print("    linecolor col      - use line color 'col' ('red','green','blue','gray','darkgray'")
     print("    scale val          - scale trace by a factor val")
+    print("    xshift val         - shift trace on the x-axis by an offset val")
+    print("    yshift val         - shift trace on the y-axis by an offset val")
     sys.exit(1)
 
 if __name__ == "__main__":

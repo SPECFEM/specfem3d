@@ -342,15 +342,17 @@ Kernel_2_acoustic_impl(const int nb_blocks_to_compute,
   }
   // pre-computes gravity sum term
   if (gravity){
-    // uses potential definition: s = grad(chi)
+    // uses potential definition: s = 1/rho grad(chi)
+    // for details, see: doc/how_to/README_acoustic_gravity_free_surface.md
     //
     // gravity term: 1/kappa grad(chi) * g
     // assumes that g only acts in (negative) z-direction
+    // term becomes: 1/kappa grad(chi) * g = -g/kappa \partial_z \chi
     if (threadIdx.x < NGLL3) {
       if (ispec_irreg >= 0){
         gravity_term = minus_g[iglob] * kappa_invl * jacobianl * wgll_cube[tx] * dpotentialdzl;
-      }else{
-        gravity_term = minus_g[iglob] * kappa_invl * jacobian_regular * wgll_cube[tx] * xix_regular*temp3l;
+      } else {
+        gravity_term = minus_g[iglob] * kappa_invl * jacobian_regular * wgll_cube[tx] * xix_regular * temp3l;
       }
     }
   }
@@ -733,10 +735,12 @@ Kernel_2_acoustic_single_impl(const int nb_blocks_to_compute,
 
   // pre-computes gravity sum term
   if (gravity){
-    // uses potential definition: s = grad(chi)
+    // uses potential definition: s = 1/rho grad(chi)
+    // for details, see: doc/how_to/README_acoustic_gravity_free_surface.md
     //
     // gravity term: 1/kappa grad(chi) * g
     // assumes that g only acts in (negative) z-direction
+    // term becomes: 1/kappa grad(chi) * g = -g/kappa \partial_z \chi
     if (threadIdx.x < NGLL3) {
       if (ispec_irreg >= 0){
         gravity_term = minus_g[iglob] * kappa_invl * jacobianl * wgll_cube[tx] * dpotentialdzl;

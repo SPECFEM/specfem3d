@@ -987,7 +987,10 @@ pml_kernel_2_impl(int nb_blocks_to_compute,
                   realw_const_p pml_convolution_coef_alpha,
                   realw_const_p pml_convolution_coef_beta,
                   realw_const_p pml_convolution_coef_strain,
-                  realw_const_p pml_convolution_coef_abar){
+                  realw_const_p pml_convolution_coef_abar,
+                  realw_const_p d_minus_g,
+                  realw_const_p d_minus_deriv_gravity,
+                  const int GRAVITY){
 
 // elastic compute kernel for PML elements
 //
@@ -1021,6 +1024,9 @@ pml_kernel_2_impl(int nb_blocks_to_compute,
 
   realw sigma_xx,sigma_yy,sigma_zz,sigma_xy,sigma_xz,sigma_yz;
   realw sigma_yx,sigma_zx,sigma_zy;
+
+  // gravity
+  realw rhol,gzl,sx_l,sy_l,sz_l;
 
   realw fac1,fac2,fac3;
   realw sum_terms1,sum_terms2,sum_terms3;
@@ -1218,6 +1224,30 @@ pml_kernel_2_impl(int nb_blocks_to_compute,
                                        &sigma_xy,&sigma_yy,&sigma_zy,
                                        &sigma_xz,&sigma_yz,&sigma_zz);
 
+  // adds gravity contribution to stress (G tensor, non-symmetric)
+  // (see compute_element_gravity() in compute_element.F90 and doc/how_to/README_elastic_gravity.md)
+  if (GRAVITY) {
+    // density and g contribution: gzl = minus_g * rho
+    rhol = get_global_cr( &d_rhostore[offset] );
+    gzl = d_minus_g[iglob] * rhol;
+
+    // displacement (s)
+    sx_l = s_dummyx_loc[tx];
+    sy_l = s_dummyy_loc[tx];
+    sz_l = s_dummyz_loc[tx];
+
+    // computes G tensor from s . g and adds to sigma (not symmetric)
+    // contribution added: rho [ (s_k g_k) delta_ij - s_i g_j ]
+    sigma_xx += sz_l * gzl;
+    sigma_yy += sz_l * gzl;
+    // sigma_zz unchanged for g = (0,0,gz)
+
+    sigma_xz -= sx_l * gzl;
+    // sigma_zx unchanged
+    sigma_yz -= sy_l * gzl;
+    // sigma_zy unchanged
+  }
+
   // calculates contribution from each C-PML element to update acceleration
   pml_compute_accel_contribution_elastic(tx, working_element,
                                          iglob, I, J, K,
@@ -1275,6 +1305,13 @@ pml_kernel_2_impl(int nb_blocks_to_compute,
   sum_terms1 = - (fac1*tempx1l + fac2*tempx2l + fac3*tempx3l + accel_elastic_CPML[0]);
   sum_terms2 = - (fac1*tempy1l + fac2*tempy2l + fac3*tempy3l + accel_elastic_CPML[1]);
   sum_terms3 = - (fac1*tempz1l + fac2*tempz2l + fac3*tempz3l + accel_elastic_CPML[2]);
+
+  // adds gravity H term: rho s . H
+  // (see compute_element_gravity() in compute_element.F90 and doc/how_to/README_elastic_gravity.md)
+  // note: only vertical component Hzz = minus_deriv_gravity is non-zero (g acts in negative z-direction)
+  if (GRAVITY) {
+    sum_terms3 += jacobianl * wgll_cube[tx] * rhol * sz_l * d_minus_deriv_gravity[iglob];
+  }
 
   // assembles acceleration array
   if (threadIdx.x < NGLL3) {

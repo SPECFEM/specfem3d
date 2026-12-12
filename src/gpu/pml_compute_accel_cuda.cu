@@ -169,7 +169,10 @@ void compute_forces_viscoelastic_pml_cuda(long* Mesh_pointer,
                                                              mp->d_pml_convolution_coef_alpha,
                                                              mp->d_pml_convolution_coef_beta,
                                                              mp->d_pml_convolution_coef_strain,
-                                                             mp->d_pml_convolution_coef_abar);
+                                                             mp->d_pml_convolution_coef_abar,
+                                                             mp->d_minus_g,
+                                                             mp->d_minus_deriv_gravity,
+                                                             mp->gravity);
   }
 #endif
 #ifdef USE_HIP
@@ -227,7 +230,10 @@ void compute_forces_viscoelastic_pml_cuda(long* Mesh_pointer,
                                                             mp->d_pml_convolution_coef_alpha,
                                                             mp->d_pml_convolution_coef_beta,
                                                             mp->d_pml_convolution_coef_strain,
-                                                            mp->d_pml_convolution_coef_abar);
+                                                            mp->d_pml_convolution_coef_abar,
+                                                            mp->d_minus_g,
+                                                            mp->d_minus_deriv_gravity,
+                                                            mp->gravity);
   }
 #endif
 

@@ -53,7 +53,7 @@
 
   ! get MPI starting time
   tstart = wtime()
-  
+
   ! determine number of digits for total time steps for file name formatting.
   ! we use minimum 6 digits and actual number for more than 6 digits.
   write(tstr,'(i0)')NSTEP
@@ -62,11 +62,17 @@
   ! user output infos
   call prepare_timerun_user_output()
 
-  ! sets up mass matrices
-  call prepare_mass_matrices()
-
   ! sets up time increments
   call prepare_timerun_constants()
+
+  ! prepares rotation
+  call prepare_timerun_rotation()
+
+  ! prepares gravity arrays
+  call prepare_gravity()
+
+  ! sets up mass matrices
+  call prepare_mass_matrices()
 
   ! initializes arrays
   call prepare_wavefields()
@@ -76,12 +82,6 @@
 
   ! prepares attenuation arrays
   call prepare_attenuation()
-
-  ! prepares gravity arrays
-  call prepare_gravity()
-
-  ! prepares rotation
-  call prepare_rotation()
 
   ! prepares LDDRK time scheme
   ! note: do not use if (USE_LDDRK) call prepare_timerun_lddrk()
@@ -106,6 +106,9 @@
 
   ! prepares coupling with injection boundary
   call couple_with_injection_prepare_boundary()
+
+  ! prepares oceans
+  call prepare_oceans()
 
   ! prepares GPU arrays
   if (GPU_MODE) call prepare_GPU()
@@ -1451,7 +1454,7 @@
 !-------------------------------------------------------------------------------------------------
 !
 
-  subroutine prepare_rotation()
+  subroutine prepare_timerun_rotation()
 
   use specfem_par
 
@@ -1493,7 +1496,7 @@
       b_two_omega_rotation(:) = - real( 2.d0 * ROTATION_OMEGA(:),kind=CUSTOM_REAL)
     endif
   case default
-    stop 'Invalid SIMULATION_TYPE in prepare_rotation()'
+    stop 'Invalid SIMULATION_TYPE in prepare_timerun_rotation()'
   end select
 
-  end subroutine prepare_rotation
+  end subroutine prepare_timerun_rotation

@@ -162,6 +162,22 @@
   integer,dimension(:),allocatable :: neighbors_adjncy ! adjacency
   integer :: num_neighbors_all = 0
 
+  ! fixed/roller boundary elements
+  integer :: nspec2D_fixed = 0, nspec2D_roller = 0
+  integer, dimension(:), allocatable :: ielm_fixed, ielm_roller
+  integer, dimension(:,:), allocatable :: nodes_ielm_fixed, nodes_ielm_roller
+
+  ! fixed boundary arrays
+  integer, dimension(:,:,:), allocatable :: fixed_bdry_ijk
+  integer, dimension(:), allocatable :: fixed_bdry_ispec
+  integer :: num_fixed_bdry_faces = 0
+
+  ! roller boundary arrays
+  real(kind=CUSTOM_REAL), dimension(:,:,:), allocatable :: roller_bdry_normal
+  integer, dimension(:,:,:), allocatable :: roller_bdry_ijk
+  integer, dimension(:), allocatable :: roller_bdry_ispec
+  integer :: num_roller_bdry_faces = 0
+
   end module generate_databases_par
 
 !

@@ -633,6 +633,7 @@ void FC_FUNC_(prepare_constants_device,
                                         int* UNDO_ATTENUATION_AND_OR_PML,
                                         int* PML_CONDITIONS,
                                         int* USE_CUDA_AWARE_MPI_f,
+                                        int* ROTATION_f,
                                         realw* h_two_omega_rotation,
                                         realw* h_b_two_omega_rotation) {}
 
@@ -678,12 +679,7 @@ void FC_FUNC_(prepare_fields_elastic_device,
                                              realw* factor_common_kappa,
                                              realw* alphaval,realw* betaval,realw* gammaval,
                                              int* APPROXIMATE_OCEAN_LOAD,
-                                             realw* rmass_ocean_load,
                                              int* NOISE_TOMOGRAPHY,
-                                             realw* free_surface_normal,
-                                             int* free_surface_ispec,
-                                             int* free_surface_ijk,
-                                             int* num_free_surface_faces,
                                              int* ACOUSTIC_SIMULATION,
                                              int* num_colors_outer_elastic,
                                              int* num_colors_inner_elastic,
@@ -710,6 +706,13 @@ void FC_FUNC_(prepare_fields_elastic_adj_dev,
                                              realw* b_alphaval,realw* b_betaval,realw* b_gammaval,
                                              int* ANISOTROPIC_KL,
                                              int* APPROXIMATE_HESS_KL){}
+
+void FC_FUNC_ (prepare_oceans_device,
+               PREPARE_OCEANS_DEVICE) (long *Mesh_pointer,
+                                       int *npoin_oceans,
+                                       int *h_iglob_ocean_load,
+                                       realw *h_rmass_ocean_load_selected,
+                                       realw *h_normal_ocean_load) {}
 
 void FC_FUNC_(prepare_fields_elastic_pml,
               PREPARE_FIELDS_ELASTIC_PML)(long* Mesh_pointer,
@@ -1194,3 +1197,24 @@ void FC_FUNC_(compute_seismograms_cuda,
                                         int* ELASTIC_SIMULATION,
                                         int* USE_TRICK_FOR_BETTER_PRESSURE) {}
 
+
+//
+// src/static/static_gpu.cu
+//
+
+void FC_FUNC_(prepare_cg_solver_gpu,
+              PREPARE_CG_SOLVER_GPU)(long* Container, long* Mesh_pointer, int* NGLOB_AB_f, int* NSPEC_AB_f, int* myrank_f,
+                                     int* nspec_outer_elastic_f, int* nspec_inner_elastic_f,
+                                     realw* force_ext, realw* inv_mult,
+                                     int* num_fixed_bdry_faces_f, int* fixed_bdry_ispec, int* fixed_bdry_ijk,
+                                     int* num_roller_bdry_faces_f, int* roller_bdry_ispec, int* roller_bdry_ijk,
+                                     realw* roller_bdry_normal,
+                                     int* NPROC_f,
+                                     int* nibool_interfaces_ext_mesh, int* my_neighbors_ext_mesh,
+                                     realw* buffer_send_vector_ext_mesh, realw* buffer_recv_vector_ext_mesh,
+                                     int* request_send_vector_ext_mesh, int* request_recv_vector_ext_mesh) {}
+
+void FC_FUNC_(run_cg_solver_gpu,
+              RUN_CG_SOLVER_GPU)(long* Container, long* Mesh_pointer, int* maxiter_f, realw* omega,
+                                 double* rsinit_out, double* rsfinal_out, int* iter_out,
+                                 realw* displ_out, realw* stress_out, realw* strain_out) {}

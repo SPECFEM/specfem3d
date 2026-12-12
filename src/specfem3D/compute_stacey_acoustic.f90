@@ -71,7 +71,7 @@
   real(kind=CUSTOM_REAL),dimension(NGLLSQUARE,b_num_abs_boundary_faces),intent(inout) :: b_absorb_potential
 
   ! local parameters
-  real(kind=CUSTOM_REAL) :: rhol,cpl,jacobianw,absorbl
+  real(kind=CUSTOM_REAL) :: vel,rhol,kappal,cpl,jacobianw,absorbl
   integer :: ispec,iglob,i,j,k,iface,igll
   !integer:: reclen1,reclen2
 
@@ -106,13 +106,29 @@
 
         ! determines bulk sound speed
         rhol = rhostore(i,j,k,ispec)
-        cpl = sqrt( kappastore(i,j,k,ispec) / rhol )
+        kappal = kappastore(i,j,k,ispec)
+
+        cpl = sqrt( kappal / rhol )
+
+        ! velocity
+        ! uses a potential definition of: s = 1/rho grad(chi)
+        vel = potential_dot_acoustic(iglob) / rhol
+
+        ! todo: for future implementation where the potential definition differs between gravity and no-gravity cases
+        !if (GRAVITY) then
+        !  ! uses a potential definition of: s = grad(chi)
+        !  vel = potential_dot_acoustic(iglob)
+        !else
+        !  ! uses a potential definition of: s = 1/rho grad(chi)
+        !  vel = potential_dot_acoustic(iglob) / rhol
+        !endif
 
         ! gets associated, weighted jacobian
         jacobianw = abs_boundary_jacobian2Dw(igll,iface)
 
         ! Sommerfeld condition
-        absorbl = potential_dot_acoustic(iglob) * jacobianw / cpl / rhol
+        absorbl = vel * jacobianw / cpl
+
         potential_dot_dot_acoustic(iglob) = potential_dot_dot_acoustic(iglob) - absorbl
 
         ! adjoint simulations
@@ -208,7 +224,7 @@
         k = abs_boundary_ijk(3,igll,iface)
 
         ! gets global index
-        iglob=ibool(i,j,k,ispec)
+        iglob = ibool(i,j,k,ispec)
 
         ! adjoint simulations
         if (SIMULATION_TYPE == 3) then
@@ -257,7 +273,7 @@
   integer,intent(in) :: abs_boundary_ispec(num_abs_boundary_faces)
 
 ! local parameters
-  real(kind=CUSTOM_REAL) :: rhol,cpl,jacobianw,absorbl
+  real(kind=CUSTOM_REAL) :: vel,rhol,kappal,cpl,jacobianw,absorbl
   integer :: ispec,iglob,i,j,k,iface,igll
   !integer:: reclen1,reclen2
 
@@ -282,17 +298,33 @@
         k = abs_boundary_ijk(3,igll,iface)
 
         ! gets global index
-        iglob=ibool(i,j,k,ispec)
+        iglob = ibool(i,j,k,ispec)
 
         ! determines bulk sound speed
         rhol = rhostore(i,j,k,ispec)
-        cpl = sqrt( kappastore(i,j,k,ispec) / rhol )
+        kappal = kappastore(i,j,k,ispec)
+
+        cpl = sqrt( kappal / rhol )
+
+        ! velocity
+        ! uses a potential definition of: s = 1/rho grad(chi)
+        vel = b_potential_dot_acoustic(iglob) / rhol
+
+        ! todo: for future implementation where the potential definition differs between gravity and no-gravity cases
+        !if (GRAVITY) then
+        !  ! uses a potential definition of: s = grad(chi)
+        !  vel = b_potential_dot_acoustic(iglob)
+        !else
+        !  ! uses a potential definition of: s = 1/rho grad(chi)
+        !  vel = b_potential_dot_acoustic(iglob) / rhol
+        !endif
 
         ! gets associated, weighted jacobian
         jacobianw = abs_boundary_jacobian2Dw(igll,iface)
 
         ! Sommerfeld condition
-        absorbl = b_potential_dot_acoustic(iglob) * jacobianw / cpl / rhol
+        absorbl = vel * jacobianw / cpl
+
         b_potential_dot_dot_acoustic(iglob) = b_potential_dot_dot_acoustic(iglob) - absorbl
 
        enddo
@@ -618,6 +650,7 @@
         ! determines bulk sound speed
         rhol = rhostore(i,j,k,ispec)
         kappal = kappastore(i,j,k,ispec)
+
         cpl = sqrt( kappal / rhol )
 
         ! computes absorbing boundary for injected velocity

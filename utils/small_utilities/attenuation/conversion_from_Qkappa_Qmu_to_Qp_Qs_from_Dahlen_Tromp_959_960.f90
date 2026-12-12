@@ -7,12 +7,12 @@
 ! (in that book, P is called alpha and S is called beta).
 ! The formulas in Dahlen and Tromp, 1998 are for the 3D case,
 ! in the 2D plane strain case the 4/3 coefficient must be changed to 1,
-! see more details in file doc/Qkappa_Qmu_versus_Qp_Qs_relationship_in_2D_plane_strain.pdf
+! see more details in file doc/notes/Qkappa_Qmu_versus_Qp_Qs_relationship_in_2D_plane_strain.pdf
 
   implicit none
 
 ! coefficient for the 3D case is 4/3, for the 2D plane strain case it is 1,
-! see more details in file doc/Qkappa_Qmu_versus_Qp_Qs_relationship_in_2D_plane_strain.pdf
+! see more details in file doc/notes/Qkappa_Qmu_versus_Qp_Qs_relationship_in_2D_plane_strain.pdf
   double precision, parameter :: coefficient = 4.d0/3.d0   !! 1.d0
 
   double precision :: Qkappa,Qmu,Qp,Qs,inverse_of_Qp,cp,cs

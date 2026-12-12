@@ -2447,9 +2447,9 @@
 
   do jgll = 1,NGLLY
      do igll = 1,NGLLX
-        vector_ori(1)=xstore(igll,jgll,1)
-        vector_ori(2)=ystore(igll,jgll,1)
-        vector_ori(3) =zstore(igll,jgll,1)
+        vector_ori(1) = xstore(igll,jgll,1)
+        vector_ori(2) = ystore(igll,jgll,1)
+        vector_ori(3) = zstore(igll,jgll,1)
 
         do i = 1,NDIM
            vector_rotated(i) = 0.d0
@@ -2463,10 +2463,10 @@
         long = atan2(y,x)
         lati = asin(z/rayon)
 
-        iglob=(ilon)*(NGLLX-1)+igll
-        jglob=(ilat)*(NGLLY-1)+jgll
-        lon_zmin(iglob,jglob)= long/deg2rad
-        lat_zmin(iglob,jglob)= lati/deg2rad
+        iglob = (ilon)*(NGLLX-1)+igll
+        jglob = (ilat)*(NGLLY-1)+jgll
+        lon_zmin(iglob,jglob) = long/deg2rad
+        lat_zmin(iglob,jglob) = lati/deg2rad
 
      enddo
   enddo

@@ -1304,6 +1304,7 @@ void FC_FUNC_(compute_forces_viscoelastic_rotation_cuda,
   if (*FORWARD_OR_ADJOINT != 1 && *FORWARD_OR_ADJOINT != 3) {
     exit_on_error("Error invalid FORWARD_OR_ADJOINT in compute_forces_viscoelastic_rotation_cuda() routine");
   }
+  if (! mp->rotation) return;
 
   int size = mp->NGLOB_AB;
 

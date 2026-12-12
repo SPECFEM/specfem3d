@@ -57,6 +57,11 @@
 
   use create_regions_mesh_ext_par
 
+  use generate_databases_par, only: &
+      ielm_fixed,ielm_roller, &
+      nspec2D_fixed,nspec2D_roller, &
+      nodes_ielm_fixed,nodes_ielm_roller
+
   use fault_generate_databases, only: fault_read_input,fault_setup, &
                           fault_save_arrays,fault_save_arrays_test, &
                           nnodes_coords_open,nodes_coords_open,ANY_FAULT_IN_THIS_PROC, &
@@ -92,6 +97,9 @@
   call crm_ext_allocate_arrays(nspec2D_xmin,nspec2D_xmax,nspec2D_ymin,nspec2D_ymax, &
                                nspec2D_bottom,nspec2D_top, &
                                nodes_coords_ext_mesh,nnodes_ext_mesh,elmnts_ext_mesh,nelmnts_ext_mesh)
+
+  ! allocate memory for physical boundaries
+  call crm_phy_allocate_arrays()
 
   ! if faults exist this reads nodes_coords_open
   call fault_read_input(prname)
@@ -156,6 +164,20 @@
     call print_timing()
   endif
 
+
+  call synchronize_all()
+  if (myrank == 0) then
+    write(IMAIN,*)
+    write(IMAIN,*) '  ...setting up physical boundaries'
+    call flush_IMAIN()
+  endif
+  if (nspec2D_fixed > 0 .or. nspec2D_roller > 0) then
+    call get_physical_boundary(nspec,ibool, &
+                              nodes_coords_ext_mesh,nnodes_ext_mesh, &
+                              ielm_fixed,ielm_roller, &
+                              nodes_ielm_fixed,nodes_ielm_roller, &
+                              nspec2D_fixed,nspec2D_roller)
+  endif
 
   ! sets up MPI interfaces between partitions
   call synchronize_all()
@@ -992,6 +1014,8 @@ contains
     gammaxstore,gammaystore,gammazstore,jacobianstore, &
     irregular_element_number,xix_regular,jacobian_regular
 
+  use fault_generate_databases, only: ANY_FAULT
+
   implicit none
 
   ! data from the external mesh
@@ -1025,6 +1049,7 @@ contains
   xix_regular = 0.0_CUSTOM_REAL
   jacobian_regular = 0.0_CUSTOM_REAL
 
+  ! stats
   jacobian_min = +HUGEVAL
   jacobian_max = -HUGEVAL
 
@@ -1138,12 +1163,16 @@ contains
   endif
 
   ! stats info
-  call min_all_cr(jacobian_min,jacobian_min_glob)
-  call max_all_cr(jacobian_max,jacobian_max_glob)
-  if (myrank == 0) then
-    write(IMAIN,'(a,es12.4,a,es12.4)') '      mesh jacobian: min/max = ',jacobian_min_glob,' / ',jacobian_max_glob
-    write(IMAIN,*)
-    call flush_IMAIN()
+  if (.not. ANY_FAULT) then
+    ! note: in case of faults, this routine can get called by only a few processes, but not all.
+    !       thus, we cannot use global reduction calls - these would stall the program.
+    call min_all_cr(jacobian_min,jacobian_min_glob)
+    call max_all_cr(jacobian_max,jacobian_max_glob)
+    if (myrank == 0) then
+      write(IMAIN,'(a,es12.4,a,es12.4)') '      mesh jacobian: min/max = ',jacobian_min_glob,' / ',jacobian_max_glob
+      write(IMAIN,*)
+      call flush_IMAIN()
+    endif
   endif
 
   end subroutine crm_ext_setup_jacobian
@@ -1937,3 +1966,37 @@ contains
 
   end subroutine crm_setup_mesh_surface
 
+!
+!-------------------------------------------------------------------------------------------------
+!
+
+  subroutine crm_phy_allocate_arrays()
+
+  use constants, only: NGLLSQUARE
+  use generate_databases_par, only: nspec2D_fixed, nspec2D_roller, &
+      fixed_bdry_ijk, fixed_bdry_ispec, num_fixed_bdry_faces, &
+      roller_bdry_ijk, roller_bdry_normal, roller_bdry_ispec, &
+      num_roller_bdry_faces
+
+  implicit none
+  integer :: nfaces, ier
+
+  nfaces = nspec2D_fixed
+  if (nfaces > 0) then
+    allocate(fixed_bdry_ijk(3,NGLLSQUARE,nfaces), fixed_bdry_ispec(nfaces), stat=ier)
+  else
+    allocate(fixed_bdry_ijk(1,1,1), fixed_bdry_ispec(1), stat=ier)
+  endif
+  if (ier /= 0) stop 'error allocating fixed boundary arrays'
+  num_fixed_bdry_faces = nfaces
+
+  nfaces = nspec2D_roller
+  if (nfaces > 0) then
+    allocate(roller_bdry_ijk(3,NGLLSQUARE,nfaces), roller_bdry_normal(3,NGLLSQUARE,nfaces), roller_bdry_ispec(nfaces), stat=ier)
+  else
+    allocate(roller_bdry_ijk(1,1,1), roller_bdry_normal(1,1,1), roller_bdry_ispec(1), stat=ier)
+  endif
+  if (ier /= 0) stop 'error allocating roller boundary arrays'
+  num_roller_bdry_faces = nfaces
+
+  end subroutine crm_phy_allocate_arrays

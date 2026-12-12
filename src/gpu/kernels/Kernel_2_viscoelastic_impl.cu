@@ -212,9 +212,9 @@ __device__ __forceinline__ void compute_element_gravity(int tx,int working_eleme
 
   realw minus_g,minus_dg;
   realw rhol;
-  realw gzl; // gxl,gyl,
+  realw gzl;    // gxl,gyl,
   realw sx_l,sy_l,sz_l;
-  realw Hxxl,Hyyl,Hzzl; //,Hxyl,Hxzl,Hyzl;
+  realw Hzzl;   // Hxxl,Hyyl,Hxyl,Hxzl,Hyzl;
   realw factor;
 
   // compute non-symmetric terms for gravity
@@ -232,8 +232,8 @@ __device__ __forceinline__ void compute_element_gravity(int tx,int working_eleme
   // Cartesian components of gradient of gravitational acceleration
   // H = grad g
   // assumes g only acts in negative z-direction
-  Hxxl = 0.f;
-  Hyyl = 0.f;
+  //Hxxl = 0.f;
+  //Hyyl = 0.f;
   Hzzl = minus_dg;
   //Hxyl = 0.f;
   //Hxzl = 0.f;
@@ -269,9 +269,9 @@ __device__ __forceinline__ void compute_element_gravity(int tx,int working_eleme
   //rho_s_H3 = fac1 * (sx_l * Hxzl + sy_l * Hyzl + sz_l * Hzzl);
 
   // only non-zero z-direction
-  *rho_s_H1 = factor * sx_l * Hxxl ; // 0.f;
-  *rho_s_H2 = factor * sy_l * Hyyl ; // 0.f;
-  *rho_s_H3 = factor * sz_l * Hzzl ;
+  *rho_s_H1 = 0.f;
+  *rho_s_H2 = 0.f;
+  *rho_s_H3 = factor * sz_l * Hzzl;
 
   // debug
   //*rho_s_H1 = 0.f;
@@ -1673,9 +1673,7 @@ Kernel_2_noatt_iso_grav_impl(int nb_blocks_to_compute,
 
   // gravity variables
   realw sigma_yx,sigma_zx,sigma_zy;
-  realw rho_s_H1 = 0.f;
-  realw rho_s_H2 = 0.f;
-  realw rho_s_H3 = 0.f;
+  realw rho_s_H1,rho_s_H2,rho_s_H3;
 
   // shared memory
   __shared__ realw sh_tempx[NGLL3];
@@ -1841,9 +1839,11 @@ Kernel_2_noatt_iso_grav_impl(int nb_blocks_to_compute,
   sum_terms3 = - (fac1*tempz1l + fac2*tempz2l + fac3*tempz3l);
 
   // adds gravity term
-  sum_terms1 += rho_s_H1;
-  sum_terms2 += rho_s_H2;
-  sum_terms3 += rho_s_H3;
+  if (gravity){
+    sum_terms1 += rho_s_H1;
+    sum_terms2 += rho_s_H2;
+    sum_terms3 += rho_s_H3;
+  }
 
   // assembles acceleration array
   if (threadIdx.x < NGLL3) {

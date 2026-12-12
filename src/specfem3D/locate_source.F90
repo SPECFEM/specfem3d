@@ -571,7 +571,7 @@
       if (SHOW_DETAILS_LOCATE_SOURCE .or. NSOURCES < 10 .or. isource == 1) then
         ! source info
         write(IMAIN,*)
-        write(IMAIN,*) 'source # ',isource
+        write(IMAIN,*) 'Source # ',isource
 
         ! source type
         write(IMAIN,*) '  source located in slice ',islice_selected_source(isource)
@@ -598,8 +598,8 @@
         if (is_POINTFORCE(isource)) then
           ! single point force
           write(IMAIN,*) '  using force point source: '
-          write(IMAIN,*) '    xi coordinate of source in that element: ',xi_source(isource)
-          write(IMAIN,*) '    eta coordinate of source in that element: ',eta_source(isource)
+          write(IMAIN,*) '    xi coordinate of source in that element   : ',xi_source(isource)
+          write(IMAIN,*) '    eta coordinate of source in that element  : ',eta_source(isource)
           write(IMAIN,*) '    gamma coordinate of source in that element: ',gamma_source(isource)
 
           write(IMAIN,*)
@@ -615,8 +615,8 @@
         else
           ! moment tensor
           write(IMAIN,*) '  using moment tensor source: '
-          write(IMAIN,*) '    xi coordinate of source in that element: ',xi_source(isource)
-          write(IMAIN,*) '    eta coordinate of source in that element: ',eta_source(isource)
+          write(IMAIN,*) '    xi coordinate of source in that element   : ',xi_source(isource)
+          write(IMAIN,*) '    eta coordinate of source in that element  : ',eta_source(isource)
           write(IMAIN,*) '    gamma coordinate of source in that element: ',gamma_source(isource)
         endif
         write(IMAIN,*)

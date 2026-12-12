@@ -66,6 +66,10 @@ MPILIBS += $(LDFLAGS) @LIBS@
 @COND_MPI_TRUE@MPI = yes
 @COND_MPI_FALSE@MPI = no
 
+WITH_PETSC = @WITH_PETSC@
+PETSC_CPPFLAGS = @PETSC_CPPFLAGS@
+PETSCLIBS = @PETSCLIBS@
+
 @COND_MPI_TRUE@FCLINK = $(MPIFCCOMPILE_CHECK)
 @COND_MPI_FALSE@FCLINK = $(FCCOMPILE_CHECK)
 
@@ -491,6 +495,7 @@ SUBDIRS = \
 	meshfem3D \
 	shared \
 	specfem3D \
+	static \
 	tomography/postprocess_sensitivity_kernels \
 	tomography \
 	$(EMPTY_MACRO)
@@ -501,6 +506,7 @@ DEFAULT = \
 	xmeshfem3D \
 	xgenerate_databases \
 	xspecfem3D \
+	xstatic3D \
 	$(EMPTY_MACRO)
 
 # targets requiring MPI

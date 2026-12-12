@@ -709,6 +709,7 @@ CONTAINS
 
   subroutine fault_repartition_not_parallel(nelmnts, nnodes, elmnts, nsize, nproc, part, NGNOD)
 
+  use constants, only: DISTRIBUTE_ALL_PROC_NULL_ELEMENTS,DISTRIBUTE_NUM_FAULT_PROC_NULL_ELEMENTS
   implicit none
   integer, intent(in) :: nelmnts,nsize
   integer, intent(in) :: nnodes, nproc, NGNOD
@@ -730,7 +731,7 @@ CONTAINS
 
   ! downloading processor 0
   nproc_null = count( part(:) == 0 )
-  print *,'  elements in slice proc 0 redistributed in [{nproc}- nproc0] :',nproc_null
+  print *,'  initial elements in slice proc 0 :',nproc_null
 
   ! Fault zone layer = the set of elements that contain at least one fault node
   print *,"  fault zone layer :"
@@ -784,7 +785,7 @@ CONTAINS
   ! checks if anything to do
   if (nproc == 1) return
 
-  ! distributs elements in slice 0 to higher procs
+  ! distributes elements in slice 0 to higher procs
   if (nproc_null /= 0) then
     allocate(elem_proc_null(nproc_null),stat=ier)
     if (ier /= 0) call exit_MPI_without_rank('Error allocating array 84')
@@ -797,16 +798,20 @@ CONTAINS
       endif
     enddo
 
-    if (.true.) then
+    if (DISTRIBUTE_ALL_PROC_NULL_ELEMENTS) then
       ! Redistributing proc-0 elements on the rest of processors
+      print *,"  redistributing all proc-0 elements into [{nproc}- nproc0]"
       ipart = 1
       do i = 1, nproc_null
         part(elem_proc_null(i)) = ipart
         if (ipart == nproc-1) ipart = 0
         ipart = ipart +1
       enddo
-    else
+      print *,"     re-assigned elements:",nproc_null
+
+    else if (DISTRIBUTE_NUM_FAULT_PROC_NULL_ELEMENTS) then
       ! Redistributing same number of proc-0 elements as total fault elements on the rest of processors
+      print *,"  redistributing equivalent number of fault elements added to proc-0 into [{nproc}- nproc0]"
       ! select first next partition to put elements into
       ipart = 1
       do i = 1,nproc-1
@@ -877,13 +882,16 @@ CONTAINS
         inode = faults(iflt)%inodes1(k,e)-1  ! node index, starting at 0
         k1 = nsize*inode
         k2 = k1 + nnodes_elmnts(inode) -1
+
         ! moves elements to proc0
         part( nodes_elmnts(k1:k2) ) = 0
         part_elem_fault( nodes_elmnts(k1:k2) ) = part( nodes_elmnts(k1:k2) )
+
         ! 2. fault side
         inode = faults(iflt)%inodes2(k,e)-1
         k1 = nsize*inode
         k2 = k1 + nnodes_elmnts(inode) -1
+
         ! moves elements to proc0
         part( nodes_elmnts(k1:k2) ) = 0
         part_elem_fault( nodes_elmnts(k1:k2) ) = part( nodes_elmnts(k1:k2) )

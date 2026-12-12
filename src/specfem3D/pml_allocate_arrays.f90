@@ -176,6 +176,11 @@
     allocate(rmemory_potential_acoustic(3,NGLLX,NGLLY,NGLLZ,NSPEC_CPML),stat=ier)
     if (ier /= 0) call exit_MPI_without_rank('error allocating array 2313')
     if (ier /= 0) stop 'error allocating rmemory_potential_acoustic array'
+
+    ! stores C-PML free-surface gravity mass-matrix contribution (acoustic)
+    allocate(PML_acoustic_M_gravity(NGLLX,NGLLY,NGLLZ,NSPEC_CPML),stat=ier)
+    if (ier /= 0) call exit_MPI_without_rank('error allocating array PML_acoustic_M_gravity')
+    if (ier /= 0) stop 'error allocating PML_acoustic_M_gravity array'
   endif
 
   ! stores C-PML contribution on elastic/acoustic interface
@@ -239,6 +244,7 @@
     rmemory_dpotential_dzl(:,:,:,:,:) = 0._CUSTOM_REAL
 
     rmemory_potential_acoustic(:,:,:,:,:) = 0._CUSTOM_REAL
+    PML_acoustic_M_gravity(:,:,:,:) = 0._CUSTOM_REAL
   endif
 
   if (ACOUSTIC_SIMULATION .and. ELASTIC_SIMULATION) then
@@ -505,7 +511,10 @@
       allocate(rmemory_potential_acoustic(1,1,1,1,1),stat=ier)
       if (ier /= 0) call exit_MPI_without_rank('error allocating array 2382')
     endif
-
+    if (.not. allocated(PML_acoustic_M_gravity)) then
+      allocate(PML_acoustic_M_gravity(1,1,1,1),stat=ier)
+      if (ier /= 0) call exit_MPI_without_rank('error allocating array PML_acoustic_M_gravity')
+    endif
     ! allocates wavefield
     if (.not. allocated(b_PML_potential)) then
       allocate(b_PML_potential(1,1),stat=ier)

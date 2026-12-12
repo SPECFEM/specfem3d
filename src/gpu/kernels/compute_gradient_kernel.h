@@ -40,8 +40,7 @@ __device__ __forceinline__ void compute_gradient_kernel(int ijk,
                                                         realw* d_xix,realw* d_xiy,realw* d_xiz,
                                                         realw* d_etax,realw* d_etay,realw* d_etaz,
                                                         realw* d_gammax,realw* d_gammay,realw* d_gammaz,
-                                                        realw rhol,realw xix_regular,
-                                                        int gravity) {
+                                                        realw rhol,realw xix_regular) {
 
   field temp1l,temp2l,temp3l;
   realw hp1,hp2,hp3;
@@ -75,12 +74,7 @@ __device__ __forceinline__ void compute_gradient_kernel(int ijk,
     temp3l += scalar_field[l*NGLL2+J*NGLLX+I]*hp3;
   }
 
-  //if (gravity){
-  //  // daniel: TODO - check gravity case here
-  //  rho_invl = 1.0f / rhol;
-  //}else{
-    rho_invl = 1.0f / rhol;
-  //}
+  rho_invl = 1.0f / rhol;
 
   if (ispec_irreg >= 0){
     int offset = ispec_irreg * NGLL3_PADDED + ijk;

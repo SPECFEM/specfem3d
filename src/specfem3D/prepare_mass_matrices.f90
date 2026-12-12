@@ -35,6 +35,23 @@
 
   implicit none
 
+! note: Here we add additional contributions to the mass matrix depending on the chosen simulations flags
+!       like STACEY, PML, ROTATION, GRAVITY.
+!       Once all the contributions have been added, the mass matrices can then be inverted.
+!
+!       The meshing done by `xgenerate_databases` has created the "basic" mass matrices for acoustic, elastic
+!       and poroelastic domains. We add the additional contributions here in the solver to allow users to turn on/off
+!       simulations flags without having to re-run the meshing part for more flexibility.
+!
+!       As you see below, these additional contributions for PML elements, STACEY boundary points, and ROTATION
+!       have terms like C*deltat/2. That means, that for forward and backward simulations where deltat and b_deltat
+!       can have different sign (unless UNDO_ATTENUATION was chosen), these contributions would need to distinguish
+!       between a "forward" mass matrix `rmassx`,.. and a "backward" mass matrix `b_rmassx`,..
+!
+!       However, this is not done yet in SPECFEM3D Cartesian (the global version SPECFEM3D Globe is doing this).
+!
+!TODO: check forward/backward wavefield reconstruction with separate mass matrices for STACEY, PML, ROTATION.
+
   ! user output
   if (myrank == 0) then
     write(IMAIN,*) "preparing mass matrices"
@@ -51,6 +68,13 @@
     ! (rmassz was read in from database file)
     rmassx(:) = rmassz(:)
     rmassy(:) = rmassz(:)
+  endif
+
+  ! acoustic gravity free surface
+  if (ACOUSTIC_SIMULATION) then
+    if (GRAVITY) then
+      call prepare_mass_matrix_acoustic_gravity()
+    endif
   endif
 
   ! PML absorbing conditions (adds C*deltat/2 to the mass matrices in PML elements)
@@ -343,3 +367,108 @@
 
   end subroutine prepare_mass_matrices_rotation
 
+!
+!-------------------------------------------------------------------------------------------------
+!
+
+  subroutine prepare_mass_matrix_acoustic_gravity()
+
+! adds the linearized free-surface gravity contribution to the acoustic mass matrix
+
+  use constants, only: CUSTOM_REAL,NGLLSQUARE,TINYVAL
+  use specfem_par, only: ibool,rhostore,minus_g, &
+                         free_surface_ijk,free_surface_ispec,free_surface_jacobian2Dw, &
+                         num_free_surface_faces,PML_INSTEAD_OF_FREE_SURFACE, &
+                         STACEY_INSTEAD_OF_FREE_SURFACE,BOTTOM_FREE_SURFACE, &
+                         myrank
+  use specfem_par_acoustic, only: ispec_is_acoustic,rmass_acoustic
+
+  ! PML
+  use constants, only: CPML_X_ONLY,CPML_XY_ONLY,CPML_XZ_ONLY,CPML_XYZ, &
+                       CPML_Y_ONLY,CPML_YZ_ONLY,CPML_Z_ONLY
+  use pml_par, only: is_CPML,spec_to_CPML,CPML_regions, &
+                     K_store_x,K_store_y,K_store_z, &
+                     PML_acoustic_M_gravity
+  use specfem_par, only: PML_CONDITIONS
+
+  implicit none
+
+  ! local parameters
+  double precision :: gravityl,rhol,weight
+  double precision :: M_g
+  integer :: iface,igll,i,j,k,ispec,iglob,ispec_cpml
+
+  ! checks if free surface became an absorbing boundary
+  if ((STACEY_INSTEAD_OF_FREE_SURFACE .or. PML_INSTEAD_OF_FREE_SURFACE) .and. .not. BOTTOM_FREE_SURFACE) return
+
+  do iface = 1,num_free_surface_faces
+    ispec = free_surface_ispec(iface)
+
+    ! acoustic domains only
+    if (ispec_is_acoustic(ispec)) then
+      do igll = 1,NGLLSQUARE
+        i = free_surface_ijk(1,igll,iface)
+        j = free_surface_ijk(2,igll,iface)
+        k = free_surface_ijk(3,igll,iface)
+
+        iglob = ibool(i,j,k,ispec)
+
+        ! g & rho
+        gravityl = dabs(dble(minus_g(iglob)))
+        rhol = dble(rhostore(i,j,k,ispec))
+
+        ! check
+        if (gravityl <= 0.d0) call exit_MPI(myrank,'zero gravity on acoustic free surface')
+        if (rhol <= 0.d0) call exit_MPI(myrank,'zero density on acoustic free surface')
+
+        ! note: linearized dynamic free surface, has a term like:
+        !         int_Gamma chi_ddot w / (rho g)
+        !       this can be added by a contribution to the mass matrix:
+        !         M = [ M + 1/(rho g) ]
+        !       for GLL nodes on the free surface.
+        !       in a weak form, M_freesurface term is: wgll(i) * wgll(j) * jacobian / (rho g)
+        !
+        ! for details, see: doc/how_to/README_acoustic_gravity_free_surface.md
+        weight = dble(free_surface_jacobian2Dw(igll,iface))
+
+        ! M_g term: weight_gll * jacobian2D / (rho g)
+        if (gravityl < TINYVAL) then
+          ! zero gravity
+          M_g = 0.d0
+        else
+          M_g = weight / (rhol * gravityl)
+        endif
+
+        ! PML acoustic nodes on the free surface also need the gravity term for stabilization
+        if (PML_CONDITIONS) then
+          if (is_CPML(ispec)) then
+            ispec_cpml = spec_to_CPML(ispec)
+
+            ! stores "pure" M_g contribution for PML stabilization
+            PML_acoustic_M_gravity(i,j,k,ispec_cpml) = PML_acoustic_M_gravity(i,j,k,ispec_cpml) + &
+                                                       real(M_g, kind=CUSTOM_REAL)
+
+            ! adding PML scaling factor for mass matrix assembly
+            if (CPML_regions(ispec_cpml) == CPML_X_ONLY .or. CPML_regions(ispec_cpml) == CPML_XY_ONLY .or. &
+                CPML_regions(ispec_cpml) == CPML_XZ_ONLY .or. CPML_regions(ispec_cpml) == CPML_XYZ) then
+              M_g = M_g * dble(K_store_x(i,j,k,ispec_cpml))
+            endif
+            if (CPML_regions(ispec_cpml) == CPML_Y_ONLY .or. CPML_regions(ispec_cpml) == CPML_XY_ONLY .or. &
+                CPML_regions(ispec_cpml) == CPML_YZ_ONLY .or. CPML_regions(ispec_cpml) == CPML_XYZ) then
+              M_g = M_g * dble(K_store_y(i,j,k,ispec_cpml))
+            endif
+            if (CPML_regions(ispec_cpml) == CPML_Z_ONLY .or. CPML_regions(ispec_cpml) == CPML_YZ_ONLY .or. &
+                CPML_regions(ispec_cpml) == CPML_XZ_ONLY .or. CPML_regions(ispec_cpml) == CPML_XYZ) then
+              M_g = M_g * dble(K_store_z(i,j,k,ispec_cpml))
+            endif
+
+          endif
+        endif
+
+        ! add M_g term to mass matrix
+        rmass_acoustic(iglob) = rmass_acoustic(iglob) + real(M_g, kind=CUSTOM_REAL)
+      enddo
+    endif
+  enddo
+
+  end subroutine prepare_mass_matrix_acoustic_gravity

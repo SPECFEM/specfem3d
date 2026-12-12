@@ -56,16 +56,14 @@
 !   displacement s = (rho)^{-1} \del \chi
 !   velocity     v = (rho)^{-1} \del \ddot \chi
 !
-!  in case of gravity:
-!   displacement s = \del \chi
-!   velocity     v = \del \ddot \chi
+!   same in case of gravity
+!
 ! returns: (1/rho) times gradient vector field (vector_field_element) in specified element
-!             or in gravity case, just gradient vector field
 
   use constants, only: NDIM,NGLLX,NGLLY,NGLLZ,CUSTOM_REAL
   use specfem_par, only: NGLOB_AB,xixstore,xiystore,xizstore,etaxstore,etaystore,etazstore, &
                          gammaxstore,gammaystore,gammazstore,xix_regular,irregular_element_number, &
-                         ibool,rhostore,hprime_xx,hprime_yy,hprime_zz ! ,GRAVITY
+                         ibool,rhostore,hprime_xx,hprime_yy,hprime_zz
 
   implicit none
 
@@ -73,13 +71,13 @@
   real(kind=CUSTOM_REAL),dimension(NGLOB_AB),intent(in) :: scalar_field
   real(kind=CUSTOM_REAL),dimension(NDIM,NGLLX,NGLLY,NGLLZ),intent(out) :: vector_field_element
 
-! local parameters
+  ! local parameters
   real(kind=CUSTOM_REAL) :: xixl,xiyl,xizl,etaxl,etayl,etazl,gammaxl,gammayl,gammazl
   real(kind=CUSTOM_REAL) :: temp1l,temp2l,temp3l
   real(kind=CUSTOM_REAL) :: rho_invl
   integer :: i,j,k,l,ispec_irreg
 
-! double loop over GLL points to compute and store gradients
+  ! double loop over GLL points to compute and store gradients
   vector_field_element(:,:,:,:) = 0._CUSTOM_REAL
 
   ispec_irreg = irregular_element_number(ispec)
@@ -108,15 +106,6 @@
             temp3l = temp3l + scalar_field(ibool(i,j,l,ispec))*hprime_zz(k,l)
           enddo
 
-          ! Daniel Peter: TODO - check gravity case here
-!! DK DK NEVER put an "if" statement inside a critical loop, since that prevents vectorization
-!! DK DK and thus drastically slows down the code; put it outside the loop, and duplicate the content of the loop
-          !if (GRAVITY) then
-          ! rho_invl = 1.0_CUSTOM_REAL / rhostore(i,j,k,ispec)
-          !else
-            rho_invl = 1.0_CUSTOM_REAL / rhostore(i,j,k,ispec)
-          !endif
-
           xixl = xixstore(i,j,k,ispec_irreg)
           xiyl = xiystore(i,j,k,ispec_irreg)
           xizl = xizstore(i,j,k,ispec_irreg)
@@ -126,6 +115,8 @@
           gammaxl = gammaxstore(i,j,k,ispec_irreg)
           gammayl = gammaystore(i,j,k,ispec_irreg)
           gammazl = gammazstore(i,j,k,ispec_irreg)
+
+          rho_invl = 1.0_CUSTOM_REAL / rhostore(i,j,k,ispec)
 
           ! derivatives of acoustic scalar potential field on GLL points
           vector_field_element(1,i,j,k) = (temp1l*xixl + temp2l*etaxl + temp3l*gammaxl) * rho_invl
@@ -160,14 +151,7 @@
             temp3l = temp3l + scalar_field(ibool(i,j,l,ispec))*hprime_zz(k,l)
           enddo
 
-          ! Daniel Peter: TODO - check gravity case here
-!! DK DK NEVER put an "if" statement inside a critical loop, since that prevents vectorization
-!! DK DK and thus drastically slows down the code; put it outside the loop, and duplicate the content of the loop
-          !if (GRAVITY) then
-          ! rho_invl = 1.0_CUSTOM_REAL / rhostore(i,j,k,ispec)
-          !else
-            rho_invl = 1.0_CUSTOM_REAL / rhostore(i,j,k,ispec)
-          !endif
+          rho_invl = 1.0_CUSTOM_REAL / rhostore(i,j,k,ispec)
 
           ! derivatives of acoustic scalar potential field on GLL points
           vector_field_element(1,i,j,k) = temp1l * xix_regular * rho_invl
@@ -193,16 +177,14 @@
 !   displacement s = (rho)^{-1} \del \chi
 !   velocity     v = (rho)^{-1} \del \ddot \chi
 !
-!  in case of gravity:
-!   displacement s = \del \chi
-!   velocity     v = \del \ddot \chi
+!   same in case of gravity
+!
 ! returns: (1/rho) times gradient vector field (vector_field_element) in specified element
-!             or in gravity case, just gradient vector field
 
   use constants, only: NDIM,NGLLX,NGLLY,NGLLZ,CUSTOM_REAL,m1,m2
   use specfem_par, only: NGLOB_AB,xixstore,xiystore,xizstore,etaxstore,etaystore,etazstore, &
                          gammaxstore,gammaystore,gammazstore,xix_regular,irregular_element_number, &
-                         ibool,rhostore,hprime_xx,hprime_xxT ! ,GRAVITY
+                         ibool,rhostore,hprime_xx,hprime_xxT
 
   implicit none
 
@@ -266,15 +248,6 @@
       do j = 1,NGLLY
         do i = 1,NGLLX
 
-          ! Daniel Peter: TODO - check gravity case here
-!! DK DK NEVER put an "if" statement inside a critical loop, since that prevents vectorization
-!! DK DK and thus drastically slows down the code; put it outside the loop, and duplicate the content of the loop
-          !if (GRAVITY) then
-          ! rho_invl = 1.0_CUSTOM_REAL / rhostore(i,j,k,ispec)
-          !else
-            rho_invl = 1.0_CUSTOM_REAL / rhostore(i,j,k,ispec)
-          !endif
-
           xixl = xixstore(i,j,k,ispec_irreg)
           xiyl = xiystore(i,j,k,ispec_irreg)
           xizl = xizstore(i,j,k,ispec_irreg)
@@ -284,6 +257,8 @@
           gammaxl = gammaxstore(i,j,k,ispec_irreg)
           gammayl = gammaystore(i,j,k,ispec_irreg)
           gammazl = gammazstore(i,j,k,ispec_irreg)
+
+          rho_invl = 1.0_CUSTOM_REAL / rhostore(i,j,k,ispec)
 
           ! derivatives of acoustic scalar potential field on GLL points
           vector_field_element(1,i,j,k) = (temp1(i,j,k)*xixl + temp2(i,j,k)*etaxl + temp3(i,j,k)*gammaxl) * rho_invl
@@ -300,14 +275,7 @@
       do j = 1,NGLLY
         do i = 1,NGLLX
 
-          ! Daniel Peter: TODO - check gravity case here
-!! DK DK NEVER put an "if" statement inside a critical loop, since that prevents vectorization
-!! DK DK and thus drastically slows down the code; put it outside the loop, and duplicate the content of the loop
-          !if (GRAVITY) then
-          ! rho_invl = 1.0_CUSTOM_REAL / rhostore(i,j,k,ispec)
-          !else
-            rho_invl = 1.0_CUSTOM_REAL / rhostore(i,j,k,ispec)
-          !endif
+          rho_invl = 1.0_CUSTOM_REAL / rhostore(i,j,k,ispec)
 
           ! derivatives of acoustic scalar potential field on GLL points
           vector_field_element(1,i,j,k) = temp1(i,j,k) * xix_regular * rho_invl

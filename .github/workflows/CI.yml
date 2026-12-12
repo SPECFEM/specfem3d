@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - name: Check for changes
       id: diff
@@ -86,7 +86,7 @@ jobs:
     needs: changesCheck
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - name: Install dependencies
       run: |
@@ -147,11 +147,11 @@ jobs:
     needs: changesCheck
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - name: Cache Intel oneapi packages
       id: cache-intel-oneapi
-      uses: actions/cache@v4
+      uses: actions/cache@v6
       with:
         path: /opt/intel/oneapi
         key: install-${{ runner.os }}-all
@@ -282,11 +282,11 @@ jobs:
     needs: changesCheck
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - name: Cache Intel oneapi packages
       id: cache-intel-oneapi-ifx
-      uses: actions/cache@v4
+      uses: actions/cache@v6
       with:
         path: /opt/intel/oneapi
         key: install-${{ runner.os }}-ifx-all
@@ -419,26 +419,28 @@ jobs:
         os: [ubuntu-latest,ubuntu-22.04]
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - name: Install packages
       run: ./.github/scripts/run_install.sh
       shell: bash
 
     - name: configure
-      run: ./configure
+      run: |
+        ./configure --with-mpi MPI_INC="${MPI_INCLUDE}"
 
     - name: make
-      run: make -j4 all
+      run: |
+        make -j4 all
 
 
   linuxCheck-CUDA:
     name: Test on linux w/ CUDA
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     needs: changesCheck
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - name: Install packages
       env:
@@ -459,7 +461,7 @@ jobs:
     needs: changesCheck
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
       with:
         submodules: true      # needs submodule content in folder external_libs/ROCm-HIP-CPU/
 
@@ -491,17 +493,19 @@ jobs:
     needs: [compilationChecks]
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - name: Install packages
       run: ./.github/scripts/run_install.sh
       shell: bash
 
     - name: configure
-      run: ./configure
+      run: |
+        ./configure --with-mpi MPI_INC="${MPI_INCLUDE}"
 
     - name: make tests
-      run: make tests
+      run: |
+        MPI_INC="${MPI_INCLUDE}" make tests
 
 
   linuxTest_1:
@@ -510,7 +514,7 @@ jobs:
     needs: [compilationChecks]
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - name: Install packages
       run: ./.github/scripts/run_install.sh
@@ -534,7 +538,7 @@ jobs:
     needs: [compilationChecks]
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - name: Install packages
       run: ./.github/scripts/run_install.sh
@@ -558,7 +562,7 @@ jobs:
     needs: [compilationChecks]
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - name: Install packages
       run: ./.github/scripts/run_install.sh
@@ -583,7 +587,7 @@ jobs:
     needs: [compilationChecks]
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - name: Install packages
       run: ./.github/scripts/run_install.sh
@@ -607,7 +611,7 @@ jobs:
     needs: [compilationChecks]
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - name: Install packages
       run: ./.github/scripts/run_install.sh
@@ -630,7 +634,7 @@ jobs:
     needs: [compilationChecks]
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
       with:
         submodules: true      # needs submodule content in folder external_libs/ROCm-HIP-CPU/
 
@@ -660,7 +664,7 @@ jobs:
     needs: [compilationChecks]
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - name: Install packages
       run: ./.github/scripts/run_install.sh
@@ -683,7 +687,7 @@ jobs:
     needs: [compilationChecks]
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
       with:
         submodules: true      # needs submodule content in folder external_libs/ROCm-HIP-CPU/
 
@@ -713,7 +717,7 @@ jobs:
     needs: [compilationChecks]
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - name: Install packages
       run: ./.github/scripts/run_install.sh
@@ -738,7 +742,7 @@ jobs:
     needs: [compilationChecks]
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - name: Install packages
       run: ./.github/scripts/run_install.sh
@@ -763,7 +767,7 @@ jobs:
     needs: [compilationChecks]
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - name: Install packages
       run: ./.github/scripts/run_install.sh
@@ -788,7 +792,7 @@ jobs:
     needs: [compilationChecks]
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - name: Install packages
       run: ./.github/scripts/run_install.sh
@@ -814,7 +818,7 @@ jobs:
     needs: [compilationChecks]
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - name: Install packages
       run: ./.github/scripts/run_install.sh
@@ -838,7 +842,7 @@ jobs:
     needs: [compilationChecks]
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - name: Install packages
       run: ./.github/scripts/run_install.sh
@@ -862,7 +866,7 @@ jobs:
     needs: [compilationChecks]
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - name: Install packages
       run: ./.github/scripts/run_install.sh
@@ -886,7 +890,7 @@ jobs:
     needs: [compilationChecks]
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - name: Install packages
       run: ./.github/scripts/run_install.sh
@@ -910,7 +914,7 @@ jobs:
     needs: [compilationChecks]
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - name: Install packages
       run: ./.github/scripts/run_install.sh
@@ -934,7 +938,7 @@ jobs:
     needs: [compilationChecks]
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - name: Install packages
       run: ./.github/scripts/run_install.sh
@@ -958,7 +962,7 @@ jobs:
     needs: [compilationChecks]
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - name: Install packages
       run: ./.github/scripts/run_install.sh
@@ -982,7 +986,7 @@ jobs:
     needs: [compilationChecks]
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - name: Install packages
       run: ./.github/scripts/run_install.sh
@@ -1006,7 +1010,7 @@ jobs:
     needs: [compilationChecks]
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - name: Install packages
       run: ./.github/scripts/run_install.sh
@@ -1030,7 +1034,7 @@ jobs:
     needs: [compilationChecks]
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - name: Install packages
       env:
@@ -1059,7 +1063,7 @@ jobs:
     needs: [compilationChecks]
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - name: Install packages
       env:
@@ -1087,7 +1091,7 @@ jobs:
     needs: [compilationChecks]
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - name: Install packages
       run: ./.github/scripts/run_install.sh
@@ -1111,7 +1115,7 @@ jobs:
     needs: [compilationChecks]
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - name: Install packages
       run: ./.github/scripts/run_install.sh
@@ -1135,7 +1139,7 @@ jobs:
     needs: [compilationChecks]
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - name: Install packages
       run: ./.github/scripts/run_install.sh
@@ -1159,7 +1163,7 @@ jobs:
     needs: [compilationChecks]
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - name: Install packages
       run: ./.github/scripts/run_install.sh
@@ -1225,7 +1229,7 @@ jobs:
           testngll: 6
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - name: Install packages
       run: ./.github/scripts/run_install.sh

@@ -704,7 +704,7 @@
   compz(1:1) = channel(3:3) ! Z
 
   write(format_str,'("(a,i6.6,a,i",i0,".",i0,",a)")') ndigt, ndigt
-  
+
   ! saves wavefields to file
   if (SAVE_DISPLACEMENT) then
     ! displacement field

@@ -66,6 +66,9 @@ module pml_par
   real(kind=CUSTOM_REAL), dimension(:,:,:,:,:), allocatable :: pml_convolution_coef_abar
   real(kind=CUSTOM_REAL), dimension(:,:,:,:,:), allocatable :: pml_convolution_coef_strain
 
+  ! stores free-surface gravity mass-matrix contribution for acoustic PML elements
+  real(kind=CUSTOM_REAL), dimension(:,:,:,:), allocatable :: PML_acoustic_M_gravity
+
   ! minimum distance between parameters of CPML to avoid the singularities
   real(kind=CUSTOM_REAL) :: min_distance_between_CPML_parameter
 

@@ -589,14 +589,14 @@
 
   ! Building of the local matrix of the strain tensor
   ! for the adjoint field and the regular backward field
-  eps(1:2) = epsdev(1:2)+eps_trace_over_3           !eps11 et eps22
-  eps(3) = -(eps(1)+eps(2))+3*eps_trace_over_3     !eps33
-  eps(4) = epsdev(5)                                !eps23
-  eps(5) = epsdev(4)                                !eps13
-  eps(6) = epsdev(3)                                !eps12
+  eps(1:2) = epsdev(1:2) + eps_trace_over_3                             !eps11 et eps22
+  eps(3) = -(eps(1) + eps(2)) + 3.0_CUSTOM_REAL * eps_trace_over_3      !eps33
+  eps(4) = epsdev(5)                                                    !eps23
+  eps(5) = epsdev(4)                                                    !eps13
+  eps(6) = epsdev(3)                                                    !eps12
 
-  b_eps(1:2) = b_epsdev(1:2)+b_eps_trace_over_3
-  b_eps(3) = -(b_eps(1)+b_eps(2))+3*b_eps_trace_over_3
+  b_eps(1:2) = b_epsdev(1:2) + b_eps_trace_over_3
+  b_eps(3) = -(b_eps(1) + b_eps(2)) + 3.0_CUSTOM_REAL * b_eps_trace_over_3
   b_eps(4) = b_epsdev(5)
   b_eps(5) = b_epsdev(4)
   b_eps(6) = b_epsdev(3)
@@ -605,12 +605,12 @@
   p = 1
   do i = 1,6
     do j = i,6
-      prod(p) = eps(i)*b_eps(j)
+      prod(p) = eps(i) * b_eps(j)
       if (j > i) then
-        prod(p) = prod(p)+eps(j)*b_eps(i)
-        if (j > 3 .and. i < 4) prod(p) = prod(p)*2
+        prod(p) = prod(p) + eps(j) * b_eps(i)
+        if (j > 3 .and. i < 4) prod(p) = prod(p) * 2.0_CUSTOM_REAL
       endif
-      if (i > 3) prod(p) = prod(p)*4
+      if (i > 3) prod(p) = prod(p) * 4.0_CUSTOM_REAL
       p = p+1
     enddo
   enddo

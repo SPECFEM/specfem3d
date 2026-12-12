@@ -23,9 +23,12 @@ steps:
     echo "CC: ${CC} CXX: ${CXX} FC: ${FC}"
     # updates repository
     echo; echo `uname -a`; lsb_release -a; echo
-    sudo apt-key adv --keyserver keyserver.ubuntu.com --recv-keys 6B05F25D762E3157
-    sudo apt-key adv --keyserver keyserver.ubuntu.com --recv-keys 78BD65473CB3BD13
-    sudo apt-key adv --keyserver keyserver.ubuntu.com --recv-keys 762E3157
+    if command -v apt-key >/dev/null 2>&1; then
+      echo "apt-key is available"
+      sudo apt-key adv --keyserver keyserver.ubuntu.com --recv-keys 6B05F25D762E3157
+      sudo apt-key adv --keyserver keyserver.ubuntu.com --recv-keys 78BD65473CB3BD13
+      sudo apt-key adv --keyserver keyserver.ubuntu.com --recv-keys 762E3157
+    fi
     if [ "${FC}" == "gfortran-9" ]; then
       echo "gfortran: gfortran-9 update"
       # updating gfortran version
@@ -141,6 +144,9 @@ steps:
         CUDA_VERSION=12.1.1-1
       elif [ "$CUDA_V" == "12.9" ]; then
         CUDA_VERSION=12.9.0-1
+      elif [ "$CUDA_V" == "13.2" ]; then
+        UBUNTU_VERSION=ubuntu2404
+        CUDA_VERSION=13.2.1-1
       else
         # note: - on azure VM nodes with ubuntu 18.04, default gcc version is 9.3;
         #       needs at least CUDA version 10.x
@@ -176,16 +182,31 @@ steps:
       # doesn't work yet, produces error:
       #   E:Conflicting values set for option Signed-By regarding source
       # remove outdated key:
-      #sudo rm -f /etc/apt/sources.list.d/cuda.list
-      #sudo rm -f /etc/apt/sources.list.d/nvidia-ml.list
-      #sudo apt-key del 7fa2af80
+      if command -v apt-key >/dev/null 2>&1; then
+        sudo apt-key del 7fa2af80
+      fi
+      sudo sed -i '/developer\.download\.nvidia\.com\/compute\/cuda\/repos/d' /etc/apt/sources.list
+      sudo rm -f /etc/apt/sources.d/cuda*.list
+      sudo rm -f /etc/apt/sources.list.d/cuda.list
+      sudo rm -f /etc/apt/sources.list.d/nvidia-ml.list
+
       # for ubuntu1804/ppc64el ../$distro/$arch/.. becomes ../${UBUNTU_VERSION}/${CUDA_OS}/..
       #wget https://developer.download.nvidia.com/compute/cuda/repos/${UBUNTU_VERSION}/${CUDA_OS}/cuda-keyring_1.0-1_all.deb
       #sudo dpkg -i cuda-keyring_1.0-1_all.deb
+      # or
+      #wget https://developer.download.nvidia.com/compute/cuda/repos/${UBUNTU_VERSION}/${CUDA_OS}/cuda-keyring_1.1-1_all.deb
+      #sudo dpkg -i cuda-keyring_1.1-1_all.deb
       #
       # manually add new key:
-      sudo apt-key adv --fetch-keys https://developer.download.nvidia.com/compute/cuda/repos/${UBUNTU_VERSION}/${CUDA_OS}/3bf863cc.pub
+      if command -v apt-key >/dev/null 2>&1; then
+        sudo apt-key adv --fetch-keys https://developer.download.nvidia.com/compute/cuda/repos/${UBUNTU_VERSION}/${CUDA_OS}/3bf863cc.pub
+      fi
       echo
+
+      if [ "${CUDA_VERSION}" == "13.2.1-1" ]; then
+        wget https://developer.download.nvidia.com/compute/cuda/repos/${UBUNTU_VERSION}/${CUDA_OS}/cuda-keyring_1.1-1_all.deb
+        sudo dpkg -i cuda-keyring_1.1-1_all.deb
+      fi
 
       # gets repo
       if [ "${CUDA_VERSION}" == "10.2.89-1" ]; then
@@ -239,6 +260,7 @@ steps:
       export PATH=${CUDA_HOME}/bin:${PATH}
       echo ""
       nvcc --version
+      if [[ $? -ne 0 ]]; then exit 1; fi
       echo ""
     fi
 
@@ -247,9 +269,23 @@ steps:
     echo "export LD_LIBRARY_PATH=${LD_LIBRARY_PATH}" >> $HOME/.tmprc
     echo "export CUDA_HOME=${CUDA_HOME}" >> $HOME/.tmprc
 
+    # MPI include path
+    MPI_INCLUDE=$(ompi_info --path incdir --parsable | cut -d: -f3)
+    echo "MPI_INCLUDE: ${MPI_INCLUDE}"
+    # MPI library links -L/usr/.. -lmpi_cxx -lmpi
+    MPI_LINK_FLAGS=$(mpicxx --showme:link)
+    echo "MPI_LINK_FLAGS: ${MPI_LINK_FLAGS}"
+    echo
+
     ## avoids MPI issue with number of slots
     echo "export OMPI_MCA_rmaps_base_oversubscribe=1" >> $HOME/.tmprc
     echo "export OMPI_MCA_rmaps_base_inherit=1" >> $HOME/.tmprc
+    # newer OpenMPI (PRTE) needs its own oversubscription setting
+    echo "export PRTE_MCA_rmaps_default_mapping_policy=:oversubscribe" >> $HOME/.tmprc
+
+    # MPI include & link (needed for HIP test compilation)
+    echo "export MPI_INCLUDE=\"${MPI_INCLUDE}\"" >> $HOME/.tmprc
+    echo "export MPI_LINK_FLAGS=\"${MPI_LINK_FLAGS}\"" >> $HOME/.tmprc
 
     echo ""
     echo "exports:"

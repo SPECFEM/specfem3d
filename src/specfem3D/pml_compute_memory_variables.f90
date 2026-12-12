@@ -44,7 +44,8 @@
                                                   rmemory_dux_dxl_y, rmemory_duz_dzl_y, rmemory_duy_dyl_y, &
                                                   rmemory_duy_dxl_y, rmemory_duy_dzl_y, rmemory_duz_dyl_y, rmemory_dux_dyl_y, &
                                                   rmemory_dux_dxl_z, rmemory_duy_dyl_z, rmemory_duz_dzl_z, &
-                                                  rmemory_duz_dxl_z, rmemory_duz_dyl_z, rmemory_duy_dzl_z, rmemory_dux_dzl_z)
+                                                  rmemory_duz_dxl_z, rmemory_duz_dyl_z, rmemory_duy_dzl_z, rmemory_dux_dzl_z, &
+                                                  dummyx_loc,dummyy_loc,dummyz_loc,ibool)
 
 ! calculates C-PML elastic memory variables and computes stress sigma
 
@@ -53,12 +54,13 @@
 ! Anisotropic-medium PML for vector FETD with modified basis functions,
 ! IEEE Transactions on Antennas and Propagation, vol. 54, no. 1, (2006)
 
-  use constants, only: CUSTOM_REAL,NGLLX,NGLLY,NGLLZ,FOUR_THIRDS
-
   use specfem_par, only: xixstore,xiystore,xizstore,etaxstore,etaystore,etazstore, &
                          gammaxstore,gammaystore,gammazstore,jacobianstore, &
                          kappastore,mustore,irregular_element_number, &
-                         jacobian_regular,xix_regular
+                         jacobian_regular,xix_regular, &
+                         NSPEC_AB,GRAVITY,minus_g,rhostore
+
+  use constants, only: CUSTOM_REAL,NGLLX,NGLLY,NGLLZ,FOUR_THIRDS
 
   use pml_par, only: NSPEC_CPML, &
                      pml_convolution_coef_alpha,pml_convolution_coef_beta, &
@@ -70,6 +72,10 @@
   real(kind=CUSTOM_REAL), dimension(NGLLX,NGLLY,NGLLZ), intent(out) :: tempx1,tempx2,tempx3
   real(kind=CUSTOM_REAL), dimension(NGLLX,NGLLY,NGLLZ), intent(out) :: tempy1,tempy2,tempy3
   real(kind=CUSTOM_REAL), dimension(NGLLX,NGLLY,NGLLZ), intent(out) :: tempz1,tempz2,tempz3
+
+  ! global indexing and displacement (for gravity contribution)
+  integer,dimension(NGLLX,NGLLY,NGLLZ,NSPEC_AB),intent(in) :: ibool
+  real(kind=CUSTOM_REAL), dimension(NGLLX,NGLLY,NGLLZ),intent(in) :: dummyx_loc,dummyy_loc,dummyz_loc
 
   ! derivatives of ux, uy and uz with respect to x, y and z
   real(kind=CUSTOM_REAL), dimension(NGLLX,NGLLY,NGLLZ),intent(in) :: PML_dux_dxl,PML_dux_dyl,PML_dux_dzl
@@ -93,7 +99,7 @@
                           rmemory_dux_dxl_y, rmemory_duz_dzl_y, rmemory_duz_dyl_y, rmemory_dux_dyl_y, &
                           rmemory_dux_dxl_z, rmemory_duy_dyl_z, rmemory_duy_dzl_z, rmemory_dux_dzl_z
   ! local parameters
-  integer :: i,j,k,ispec_irreg
+  integer :: i,j,k,ispec_irreg,iglob
   real(kind=CUSTOM_REAL) :: xixl,xiyl,xizl,etaxl,etayl,etazl,gammaxl,gammayl,gammazl,jacobianl
   real(kind=CUSTOM_REAL) :: sigma_xx,sigma_yy,sigma_zz,sigma_xy,sigma_xz,sigma_yz,sigma_yx,sigma_zx,sigma_zy
   real(kind=CUSTOM_REAL) :: lambdal,mul,lambdalplus2mul,kappal
@@ -107,6 +113,9 @@
   real(kind=CUSTOM_REAL) :: A20,A21 ! L2
   real(kind=CUSTOM_REAL) :: A22,A23 ! L3
   real(kind=CUSTOM_REAL) :: coef0_1,coef1_1,coef2_1,coef0_2,coef1_2,coef2_2,coef0_3,coef1_3,coef2_3
+
+  ! gravity contribution (G tensor, see doc/how_to/README_elastic_gravity.md)
+  real(kind=CUSTOM_REAL) :: sx_l,sy_l,sz_l,gzl
 
   ispec_irreg = irregular_element_number(ispec)
   if (ispec_irreg == 0) jacobianl = jacobian_regular
@@ -367,6 +376,32 @@
         sigma_yz = mul*duzdyl_z + mul*duydzl_z
         sigma_zz = lambdal*duxdxl_z + lambdal*duydyl_z + lambdalplus2mul*duzdzl_z
 
+        ! adds gravity contribution to stress (G tensor, non-symmetric)
+        ! (see compute_element_gravity() in compute_element.F90 and doc/how_to/README_elastic_gravity.md)
+        if (GRAVITY) then
+          ! gets global index and g contribution
+          iglob = ibool(i,j,k,ispec)
+          ! assumes that g only acts in (negative) z-direction: g = (0,0,gz) with gz = minus_g
+          gzl = minus_g(iglob) * rhostore(i,j,k,ispec)
+
+          ! displacement (s)
+          sx_l = dummyx_loc(i,j,k)
+          sy_l = dummyy_loc(i,j,k)
+          sz_l = dummyz_loc(i,j,k)
+
+          ! computes G tensor from s . g and adds to sigma (not symmetric)
+          ! contribution added: rho [ (s_k g_k) delta_ij - s_i g_j ]
+          sigma_xx = sigma_xx + sz_l * gzl
+          sigma_yy = sigma_yy + sz_l * gzl
+          ! sigma_zz = sigma_zz (unchanged for g = (0,0,gz))
+
+          sigma_xz = sigma_xz - sx_l * gzl
+          ! sigma_zx = sigma_zx (unchanged)
+          sigma_yz = sigma_yz - sy_l * gzl
+          ! sigma_zy = sigma_zy (unchanged)
+        endif
+
+        ! dot product with test vector
         if (ispec_irreg /= 0) then
           ! irregular element
           xixl = xixstore(i,j,k,ispec_irreg)
@@ -380,8 +415,7 @@
           gammazl = gammazstore(i,j,k,ispec_irreg)
           jacobianl = jacobianstore(i,j,k,ispec_irreg)
 
-          ! form dot product with test vector, non-symmetric form (which
-          ! is useful in the case of PML)
+          ! form dot product with test vector, non-symmetric form (which is useful in the case of PML)
           tempx1(i,j,k) = jacobianl * (sigma_xx * xixl + sigma_yx * xiyl + sigma_zx * xizl) ! this goes to accel_x
           tempy1(i,j,k) = jacobianl * (sigma_xy * xixl + sigma_yy * xiyl + sigma_zy * xizl) ! this goes to accel_y
           tempz1(i,j,k) = jacobianl * (sigma_xz * xixl + sigma_yz * xiyl + sigma_zz * xizl) ! this goes to accel_z

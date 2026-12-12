@@ -308,8 +308,7 @@ void FC_FUNC_(compute_kernels_acoustic_cuda,
                                                       mp->d_rho_ac_kl,
                                                       mp->d_kappa_ac_kl,
                                                       deltat,
-                                                      mp->NSPEC_AB,
-                                                      mp->gravity);
+                                                      mp->NSPEC_AB);
   }
 #endif
 #ifdef USE_HIP
@@ -330,8 +329,7 @@ void FC_FUNC_(compute_kernels_acoustic_cuda,
                                                       mp->d_rho_ac_kl,
                                                       mp->d_kappa_ac_kl,
                                                       deltat,
-                                                      mp->NSPEC_AB,
-                                                      mp->gravity);
+                                                      mp->NSPEC_AB);
   }
 #endif
 
@@ -429,8 +427,7 @@ void FC_FUNC_(compute_kernels_hess_cuda,
                                                            mp->d_hess_rho_ac_kl,
                                                            mp->d_hess_kappa_ac_kl,
                                                            deltat,
-                                                           mp->NSPEC_AB,
-                                                           mp->gravity);
+                                                           mp->NSPEC_AB);
     }
 #endif
 #ifdef USE_HIP
@@ -453,8 +450,7 @@ void FC_FUNC_(compute_kernels_hess_cuda,
                                                              mp->d_hess_rho_ac_kl,
                                                              mp->d_hess_kappa_ac_kl,
                                                              deltat,
-                                                             mp->NSPEC_AB,
-                                                             mp->gravity);
+                                                             mp->NSPEC_AB);
     }
 #endif
   }
